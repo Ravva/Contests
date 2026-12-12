@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="760" viewBox="0 0 1120 760" fill="none">
+  <defs>
+    <linearGradient id="spine" x1="0" x2="1" y1=".1" y2=".95">
+      <stop stop-color="#0b7969"/><stop offset=".46" stop-color="#36c19a"/><stop offset="1" stop-color="#acf6c7"/>
+    </linearGradient>
+    <linearGradient id="sheet" x1=".2" x2=".85" y1="0" y2="1">
+      <stop stop-color="#c5ffde"/><stop offset=".55" stop-color="#75ebcb"/><stop offset="1" stop-color="#13987e"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#045f54"/><stop offset="1" stop-color="#087e6d"/>
+    </linearGradient>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M0 20V0H20" stroke="#146955" stroke-opacity=".25" stroke-width="1"/>
+      <circle r="1.1" fill="#08705d" opacity=".4"/>
+    </pattern>
+    <g id="paper">
+      <path d="M-25 46H244L348 150V506H-25Z" fill="url(#fold)" opacity=".7"/>
+      <path d="M0 24H270L370 124V480H0Z" fill="url(#spine)" stroke="#d1ffea" stroke-opacity=".65"/>
+      <path d="M25 0H295L395 100V455H25Z" fill="url(#sheet)" stroke="#deffef" stroke-opacity=".8"/>
+      <path d="M295 0V100H395" fill="url(#fold)" opacity=".68"/>
+      <g stroke="#0a8067" stroke-width="3" opacity=".55">
+        <path d="M65 136H265M65 174H325M65 212H351M65 250H293M65 288H306M65 326H252"/>
+      </g>
+    </g>
+    <g id="guides" stroke="#066357" opacity=".62">
+      <path d="M-200 240 1150 -410M-200 248 1150 -402M-200 256 1150 -394M-200 264 1150 -386M-200 272 1150 -378M-200 280 1150 -370"/>
+    </g>
+  </defs>
+  <rect width="1120" height="760" fill="url(#grid)"/>
+  <use href="#paper" transform="translate(-124 153) rotate(-23 188 230)" opacity=".77"/>
+  <use href="#paper" transform="translate(715 85) rotate(25 188 230)" opacity=".86"/>
+  <path d="M-30 566 562 281 1170 568" stroke="url(#spine)" stroke-width="138" stroke-linejoin="round" opacity=".66"/>
+  <path d="M-30 566 562 281 1170 568" stroke="#e1fff6" stroke-width="2" opacity=".77"/>
+  <use href="#guides" transform="translate(0 336)"/>
+  <use href="#guides" transform="translate(1120 413) rotate(180)"/>
+  <circle cx="542" cy="362" r="248" stroke="#0c7763" stroke-opacity=".44" stroke-dasharray="8 7"/>
+  <circle cx="542" cy="362" r="236" stroke="#e4fff9" stroke-opacity=".67"/>
+</svg>

@@ -1,0 +1,45 @@
+/* Opt in only for native same-origin navigation. The rest of the new document
+   is live from the first frame; the browser never has to animate a page image. */
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  @supports (view-transition-name:contest-card) {
+    @view-transition { navigation:auto; }
+    :root { view-transition-name:none; }
+    ::view-transition { pointer-events:none; }
+
+    /* Let the UA interpolate the box, not the glyphs inside it. Each snapshot
+       keeps its own text metrics and the rounded surface crops the overflow. */
+    ::view-transition-group(contest-card) {
+      animation-duration:300ms;
+      animation-timing-function:cubic-bezier(.22,.7,.25,1);
+      border-radius:var(--card-radius);
+      overflow:clip;
+      background:var(--mint-sky);
+      box-shadow:0 12px 30px #062e2426, 0 0 0 1px #0e59472b;
+    }
+    ::view-transition-old(contest-card), ::view-transition-new(contest-card) {
+      width:100%; height:100%;
+      object-fit:none; object-position:left top;
+      mix-blend-mode:normal;
+    }
+    ::view-transition-old(contest-card) { animation:card-out 300ms linear both; }
+    ::view-transition-new(contest-card) { animation:card-in 300ms linear both; }
+    /* Swap the two typographic layouts in sequence, never superimpose them. */
+    @keyframes card-out { 0%,7% { opacity:1; } 23%,100% { opacity:0; } }
+    @keyframes card-in { 0%,23% { opacity:0; } 44%,100% { opacity:1; } }
+
+    /* Only the translucent backdrop travels. Navigation labels, the brand
+       and the theme control stay in the document at their normal positions. */
+    ::view-transition-group(nav-pill) {
+      animation-duration:235ms;
+      animation-timing-function:cubic-bezier(.25,.68,.24,1);
+      border-radius:999px;
+      overflow:clip;
+    }
+    ::view-transition-old(nav-pill) { display:none; }
+    ::view-transition-new(nav-pill) {
+      width:100%; height:100%;
+      animation:none;
+      mix-blend-mode:normal;
+    }
+  }
+}

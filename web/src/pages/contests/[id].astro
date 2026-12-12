@@ -1,0 +1,96 @@
+---
+import Page from "../../layouts/Page.astro";
+import DetailGlass from "../../components/CardGlass";
+import { contests, formatDay, realData, safeURL, summary } from "../../catalog";
+import type { Contest } from "../../../../scripts/catalog";
+
+export function getStaticPaths() {
+  return contests.map(contest => ({ params: { id: contest.id }, props: { contest } }));
+}
+interface Props { contest: Contest; }
+const { contest } = Astro.props;
+const card = summary(contest);
+const site = safeURL(contest.officialUrl);
+const documents = contest.documents.filter(d => safeURL(d.url) && safeURL(d.url) !== site);
+const uncertain = card.benefits.includes("unknown");
+---
+<Page title={contest.title} description={contest.title + ". Условия участия, направления, сроки и первоисточники."}>
+  <nav class="crumbs" aria-label="Навигация по каталогу">
+    <a href="/"><span aria-hidden="true">←</span> Все конкурсы</a>
+  </nav>
+  <article class:list={["detail", {"live-detail":realData}]}>
+    <header class="detail-header">
+      <div class="detail-intro" data-detail-id={realData ? contest.id : undefined}>
+        {realData && <DetailGlass client:visible/>}
+        <div class="subject"><span>{realData ? contest.level : card.profile[0]}</span><span>{card.gradeLabel}</span></div>
+        <h1>{contest.title}</h1>
+        <p class="brief">{realData ? contest.organizer : contest.regulations}</p>
+        {site && <a class="cta" href={site} target="_blank" rel="noopener noreferrer">Сайт организатора <span aria-hidden="true">↗</span></a>}
+        {!realData && <p class="detail-note">Учебный пример. Конкурс и все условия вымышлены.</p>}
+      </div>
+      {realData ? <img class="detail-geometry" src="/geometry.svg" width="360" height="180" alt=""/> :
+        <div class="art"><img src="/bridge.svg" width="528" height="390" alt="Модель ферменного моста на чертеже" /></div>}
+    </header>
+    <div class="detail-body">
+      <section>
+        <h2>Что даёт диплом</h2>
+        {realData ? (
+          <>
+            <p><strong>{uncertain ? "Условия требуют сверки" : card.benefit}</strong></p>
+            <p class="soft">Льготы зависят от результата, профиля и года приёма. Проверьте правила конкретной программы.</p>
+            {contest.universities.length > 0 && <ul class="source-links">
+              {contest.universities.map(u => <li>
+                {safeURL(u.rulesUrl) ?
+                  <a href={safeURL(u.rulesUrl)} rel="noopener noreferrer" target="_blank">{u.name} <span aria-hidden="true">↗</span></a>
+                  : <span>{u.name} · ссылка не указана</span>}
+              </li>)}
+            </ul>}
+          </>
+        ) : (
+          <>
+            <p>{contest.bonusSummary}</p><p>{contest.benefitScope}</p><p>{contest.importantNote}</p>
+          </>
+        )}
+      </section>
+      <section>
+        <h2>Сроки и этапы</h2>
+        {realData && <p class="soft">Сроки для отдельных треков и классов могут различаться.</p>}
+        {contest.stages.map(stage => {
+          const dates = [
+            ["Начало приёма",stage.applicationStartDateIso],
+            ["Подача заявки до",stage.applicationDeadlineIso],
+            ["Подтверждение до",stage.approvalDeadlineIso],
+            ["Финал",stage.finalConferenceDateIso],
+          ].filter(([,date]) => date);
+          return <>
+            {!!dates.length && <dl class="timeline">{dates.map(([label,iso]) =>
+              <div><dt>{label}</dt><dd><time datetime={iso}>{formatDay(iso)}</time></dd></div>)}</dl>}
+            {!stage.applicationDeadlineIso && <p>Точный срок подачи заявки не указан.</p>}
+            {!realData && <p>{stage.description}</p>}
+          </>;
+        })}
+        {!contest.stages.length && <p>Сроки уточняются.</p>}
+      </section>
+      <section>
+        <h2>Направления и классы</h2>
+        {contest.sections.length ? <ul class="section-list">
+          {contest.sections.map(section => <li>
+            <strong>{section.name}</strong>
+            <span>{section.targetGrades || "Классы не указаны"}</span>
+            {!realData && <p>{section.description}</p>}
+          </li>)}
+        </ul> : <p>Направления уточняются.</p>}
+      </section>
+      <section>
+        <h2>Источники и документы</h2>
+        {realData ? (
+          <>
+            {documents.length ? <ul class="source-links">{documents.map(doc =>
+              <li><a href={safeURL(doc.url)} target="_blank" rel="noopener noreferrer">{doc.title.replace(/\s*↗$/, "") || "Документ"} <span aria-hidden="true">↗</span></a></li>)}
+            </ul> : <p>Дополнительные документы пока не указаны.</p>}
+          </>
+        ) : <p>{contest.organizer}. {contest.verification}</p>}
+      </section>
+    </div>
+  </article>
+</Page>

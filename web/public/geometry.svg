@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="180" viewBox="0 0 360 180" fill="none">
+  <title>Геометрическая конструкция</title>
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M0 0H24V24" stroke="#5aa18e" stroke-width=".8" opacity=".4"/></pattern>
+    <linearGradient id="top" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#f8fffc"/><stop offset="1" stop-color="#7ff2c7"/></linearGradient>
+    <linearGradient id="side" x1="0" x2="1" y1="0" y2=".3"><stop stop-color="#129170"/><stop offset="1" stop-color="#065448"/></linearGradient>
+    <linearGradient id="edge" x1="0" x2="1" y1=".15" y2=".65"><stop stop-color="#a1f7da"/><stop offset="1" stop-color="#14b085"/></linearGradient>
+    <linearGradient id="warm" x1=".2" x2="1" y1=".2" y2=".9"><stop stop-color="#d8ff7e"/><stop offset="1" stop-color="#56e5a1"/></linearGradient>
+    <radialGradient id="fade"><stop stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+    <mask id="mask"><rect width="360" height="180" fill="url(#fade)"/></mask>
+    <g id="block" stroke="#187d69" stroke-width=".8" stroke-linejoin="round"><path d="M0 0 30-16 60 0 30 16Z" fill="url(#top)"/><path d="m0 0 30 16v32L0 32Z" fill="url(#edge)"/><path d="m30 16 30-16v32L30 48Z" fill="url(#side)"/></g>
+  </defs>
+  <rect x="0" y="0" width="360" height="180" fill="url(#grid)" mask="url(#mask)"/>
+  <path d="m56 74 168 90 107-57-168-90Z" fill="#85fcc5" opacity=".1"/>
+  <g stroke="#50ba9b" stroke-dasharray="4 4">
+    <path d="m24 115 207-110m-138 155L353 22m-219-1 211 112M45 34l231 123M214 12v150M154 9v157"/>
+    <ellipse cx="198" cy="93" rx="125" ry="62"/>
+  </g>
+  <g stroke="#549684" stroke-width=".85"><path d="M46 90h10m-5-5v10M299 29h10m-5-5v10m-33 119h10m-5-5v10"/></g>
+  <path d="M95 104 213 167 313 114 193 50Z" fill="#0c5949" opacity=".1"/>
+  <use href="#block" x="125" y="79"/><use href="#block" x="155" y="63"/><use href="#block" x="185" y="47"/>
+  <use href="#block" x="155" y="95"/><use href="#block" x="185" y="79"/><use href="#block" x="215" y="63"/>
+  <use href="#block" x="185" y="111"/><use href="#block" x="215" y="95"/><use href="#block" x="245" y="79"/>
+  <use href="#block" x="155" y="31"/><use href="#block" x="125" y="47"/><use href="#block" x="215" y="31"/>
+  <use href="#block" x="245" y="47"/><use href="#block" x="155" y="63"/>
+  <g transform="translate(185 79)" stroke="#52b986" stroke-width=".8" stroke-linejoin="round"><path d="M0 0 30-16 60 0 30 16Z" fill="#edffbb"/><path d="m0 0 30 16v32L0 32Z" fill="url(#warm)"/><path d="m30 16 30-16v32L30 48Z" fill="#4fcc8f"/></g>
+  <path stroke="#2b7864" stroke-width="1" d="M105 99 170 134m-62-41-6 10m71 26-6 10m-56-42-5 3 2 6m54 28 6-1-2-6" />
+  <path d="M100 48 88 37H58m257 54 16-9h19" stroke="#508a78"/>
+  <circle cx="100" cy="48" r="2" fill="#28846e"/>
+  <circle cx="315" cy="91" r="2" fill="#28846e"/>
+</svg>

@@ -1,0 +1,15 @@
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+
+# Local web preview and tests
+node_modules/
+.astro/
+dist/
+test-results/
+playwright-report/
+.data/
+/.release/
+/release.local.json
+*.log

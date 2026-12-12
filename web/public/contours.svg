@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" fill="none">
+  <defs>
+    <linearGradient id="t" x1=".15" y1=".1" x2=".95" y2=".75">
+      <stop stop-color="#16ac83" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#30c492" stop-opacity=".33"/>
+    </linearGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#14866b" opacity=".58"/>
+    </pattern>
+    <g id="mesh" stroke="url(#t)" stroke-width="1">
+      <path d="M-65 97 155 206Q253 255 198 365L-44 854"/>
+      <path d="M-65 112 139 213Q235 261 181 368L-44 824"/>
+      <path d="M-65 127 123 220Q217 267 164 371L-44 794"/>
+      <path d="M-65 142 107 227Q199 273 147 374L-44 764"/>
+      <path d="M-65 157 91 234Q181 279 130 377L-44 734"/>
+      <path d="M-65 172 75 241Q163 285 113 380L-44 704"/>
+      <path d="M-65 187 59 248Q145 291 96 383L-44 674"/>
+      <path d="M-65 202 43 255Q127 297 79 386L-44 644"/>
+      <path d="M-65 217 27 262Q109 303 62 389L-44 614"/>
+      <path d="M-65 232 11 269Q91 309 45 392L-44 584"/>
+      <path d="M-65 247 -5 276Q73 315 28 395L-44 554"/>
+      <path d="M-65 262 -21 283Q55 321 11 398L-44 524"/>
+    </g>
+    <g id="axis" stroke="#159a77" opacity=".8">
+      <circle r="124" stroke-dasharray="4 7"/>
+      <circle r="104"/>
+      <path d="M-148 0H148M0 -148V148M-6 -124H6M-6 124H6M124 -6V6M-124 -6V6"/>
+      <circle r="4" fill="#159a77"/>
+    </g>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#dots)"/>
+  <use href="#mesh"/>
+  <use href="#mesh" transform="translate(1600 980) rotate(180)"/>
+  <use href="#axis" transform="translate(1428 112)"/>
+  <use href="#axis" transform="translate(116 825) scale(.8)"/>
+  <path d="M-20 720 378 528M1600 328 1226 145M980 -42 1611 275" stroke="#0aab80" stroke-dasharray="6 6" opacity=".65"/>
+</svg>

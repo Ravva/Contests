@@ -1,0 +1,47 @@
+---
+import Page from "../layouts/Page.astro";
+import { contests, contestPath, safeURL, realData } from "../catalog";
+---
+<Page title="Источники и документы" description="Сайты конкурсов, условия участия и правила приёма по каждому конкурсу.">
+  <nav class="crumbs" aria-label="Навигация по каталогу">
+    <a href="/"><span aria-hidden="true">←</span> Все конкурсы</a>
+  </nav>
+  <section class="intro sources-intro">
+    <h1>Источники и документы</h1>
+    <p>{realData ? "Перед подачей заявки проверьте сезон, класс и условия приёма на выбранную программу." : "В демонстрационной версии нет настоящих ссылок."}</p>
+  </section>
+  <div class="sources">
+    {contests.map(c => {
+      const links = [
+        {title:"Сайт организатора",url:c.officialUrl},
+        ...c.documents,
+        ...c.universities.map(u => ({title:u.name,url:u.rulesUrl})),
+      ];
+      const seen = new Set<string>();
+      const valid = links.filter(link => {
+        const url = safeURL(link.url);
+        if (!url || seen.has(url)) return false;
+        seen.add(url);
+        return true;
+      });
+      return <section class="source-sheet">
+        <h2><a href={contestPath(c)}>
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+            <path d="M5 3h10l4 4v14H5ZM14 3v5h5M9 12h6m-6 4h4"/>
+          </svg>
+          {c.title}
+        </a></h2>
+        {valid.length ? <ul class="source-links">{valid.map(link => <li>
+          <a href={safeURL(link.url)} target="_blank" rel="noopener noreferrer">
+            <span>{link.title.replace(/\s*↗$/, "") || "Документ"}</span>
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+              stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 15 15 5M6 5h9v9"/>
+            </svg>
+          </a>
+        </li>)}</ul> : <p>Ссылок пока нет.</p>}
+      </section>;
+    })}
+  </div>
+</Page>

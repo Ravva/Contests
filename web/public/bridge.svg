@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="528" height="390" viewBox="0 0 528 390" fill="none">
+  <title>Эскиз ферменного моста</title>
+  <defs>
+    <linearGradient id="paper" x1="0" x2="528" y1="0" y2="420" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0c5f58"/><stop offset=".54" stop-color="#14846e"/><stop offset="1" stop-color="#094940"/>
+    </linearGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0V24" stroke="#bfffe5" stroke-opacity=".23" stroke-width="1"/>
+    </pattern>
+    <pattern id="cross" width="96" height="96" patternUnits="userSpaceOnUse">
+      <path d="M0 5V0H5M91 0H96V5M0 91V96H5M91 96H96V91" stroke="#d7ffec" stroke-opacity=".53"/>
+    </pattern>
+    <pattern id="planks" width="15" height="100" patternUnits="userSpaceOnUse">
+      <path d="M0 0V100" stroke="#547b6e" stroke-width="1.5"/>
+    </pattern>
+    <linearGradient id="deck" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#c1ffe4"/><stop offset="1" stop-color="#f8fffa"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0" y1="1" x2=".85" y2=".1">
+      <stop stop-color="#fff5c9"/><stop offset="1" stop-color="#ffd49a"/>
+    </linearGradient>
+    <g id="support">
+      <path d="m-4 11 76 35 27-9v37l-27 9L-4 49Z" fill="#0b4837"/>
+      <path d="m-4 11 76 35v37L-4 49Z" fill="#87fde1"/>
+      <path d="m-4 11 76 35 27-9-76-35Z" fill="#e1ffed"/>
+      <path d="m1 19 67 31m-67-18 67 31m-67-18 67 31" stroke="#479882" stroke-width="1.5"/>
+      <path d="M8 22v26m17-18v25m17-17v25m17-18v25" stroke="#e1ffed" stroke-opacity=".45"/>
+    </g>
+    <path id="truss" d="M0 0 60-67H300L360 0H0m60-67L120 0l60-67 60 67 60-67M60 0v-67m60 0V0m60 0v-67m60 0V0m60 0v-67"/>
+    <g id="truss-layer" stroke-linejoin="round" stroke-linecap="round">
+      <use href="#truss" stroke="#17372d" stroke-width="9" transform="translate(0 3)"/>
+      <use href="#truss" stroke="#61E5BC" stroke-width="8"/>
+      <use href="#truss" stroke="url(#steel)" stroke-width="2" transform="translate(0 -2)"/>
+      <g fill="#fff3d4" stroke="#41bb95" stroke-width="1.2">
+        <circle cx="0" r="3.1"/><circle cx="60" r="3.1"/><circle cx="120" r="3.1"/><circle cx="180" r="3.1"/><circle cx="240" r="3.1"/><circle cx="300" r="3.1"/><circle cx="360" r="3.1"/>
+        <circle cx="60" cy="-67" r="3.1"/><circle cx="120" cy="-67" r="3.1"/><circle cx="180" cy="-67" r="3.1"/><circle cx="240" cy="-67" r="3.1"/><circle cx="300" cy="-67" r="3.1"/>
+      </g>
+    </g>
+  </defs>
+  <path fill="url(#paper)" d="M0 0h528v390H0z"/>
+  <path fill="url(#grid)" d="M0 0h528v390H0z"/>
+  <path fill="url(#cross)" d="M0 0h528v390H0z"/>
+  <g stroke="#c0ffdd" stroke-width="1" opacity=".62" stroke-dasharray="6 5">
+    <path d="m-30 266 600-204M-30 322l600-204M-30 194l600-204"/>
+    <path d="M60 150v167m70-142v174m268-297v156m70-154v197"/>
+  </g>
+  <path d="m25 306 105 53 372-127-97-45z" fill="#07392d" fill-opacity=".41"/>
+  <use href="#support" transform="translate(56 238)"/>
+  <use href="#support" transform="translate(376 129)"/>
+  <path d="m60 236 70 32 338.4-115.2v12L130 280l-70-32z" fill="#75fade"/>
+  <path d="M60 236 130 268v12l-70-32Z" fill="#d0fff2"/>
+  <g transform="matrix(.94 -.32 .7 .32 60 236)">
+    <path d="M0 0h360v100H0z" fill="url(#deck)"/>
+    <path d="M0 0h360v100H0z" fill="url(#planks)"/>
+    <path d="M0 12h360M0 88h360" stroke="#60c6ab" stroke-width="2.5"/>
+    <path d="M0 50h360" stroke="white" stroke-width="4" stroke-dasharray="12 10"/>
+  </g>
+  <use href="#truss-layer" transform="matrix(.94 -.32 0 1 60 236)"/>
+  <g transform="matrix(.94 -.32 .7 .32 60 169)" stroke-linecap="round">
+    <path d="M60 0v100l60-100v100l60-100v100l60-100v100l60-100v100" stroke="#137959" stroke-width="6"/>
+    <path d="M60 0v100l60-100v100l60-100v100l60-100v100l60-100v100" stroke="#89ffcf" stroke-width="3"/>
+  </g>
+  <use href="#truss-layer" transform="matrix(.94 -.32 0 1 130 268)"/>
+  <g stroke="#d6fff1" stroke-width="1.2">
+    <path d="m150 351 324-110m-314 99-10 11 14 2m298-114 12 2-8 10M145 331v32m333-145v32"/>
+    <path d="M91 168H60l-20-20m48 20a3 3 0 1 0 6 0 3 3 0 1 0-6 0M424 101l24-27h44"/>
+  </g>
+  <g fill="#e9fff7" font-family="monospace" font-size="12">
+    <text x="311" y="310" text-anchor="middle" transform="rotate(-18.75 311 310)">600 мм</text>
+    <text x="28" y="145">A</text><text x="489" y="67">Б</text>
+  </g>
+</svg>

@@ -1,0 +1,174 @@
+---
+import "@fontsource-variable/manrope";
+import { production, realData, snapshot, formatDay, lastVerification } from "../catalog";
+import { palettes, materials, type Paint } from "../design-system/tokens";
+import "../styles/main.css";
+import "../styles/transitions.css";
+
+interface Props { title: string; description: string; noindex?: boolean; }
+const { title, description, noindex = false } = Astro.props;
+const canonical = production && Astro.site && !noindex ? new URL(Astro.url.pathname, Astro.site).href : "";
+const inContest = Astro.url.pathname.startsWith("/contests/");
+const stale = realData && Date.now() >= Date.parse(snapshot.staleAfter);
+// Only the approved semantic palette goes into published HTML, never URL or catalogue input.
+const paint = (p: Paint) => Object.entries(p).map(([name,value]) => `--mint-${name}:${value};`).join("");
+const themeCSS = `
+  :root{ ${paint(palettes.mint.light)} color-scheme:light;
+    --card-blur:${materials.card.blur}px; --card-radius:${materials.card.radius}px;
+    --filter-blur:${materials.filter.blur}px; }
+  :root[data-theme=dark]{ ${paint(palettes.mint.dark)} color-scheme:dark; }
+  @media(prefers-color-scheme:dark){:root:not([data-theme]){ ${paint(palettes.mint.dark)} color-scheme:dark; }}
+`;
+---
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="contests-run-id" content={snapshot.runId} />
+    {realData && <meta name="contests-snapshot-time" content={snapshot.generatedAt} />}
+    {canonical ? <link rel="canonical" href={canonical} /> : <meta name="robots" content="noindex,nofollow" />}
+    <meta name="color-scheme" content="light dark" />
+    <style is:inline set:html={themeCSS} />
+    <script is:inline>
+      // Resolve before first paint. Without storage the current visit still has a working switch.
+      (() => {
+        const key = "contests-theme";
+        const root = document.documentElement;
+        const system = matchMedia("(prefers-color-scheme: dark)");
+        let preference;
+        const read = () => {
+          try { preference = localStorage.getItem(key); } catch { /* private browsing */ }
+        };
+        const apply = () => {
+          const theme = preference === "dark" || preference === "light"
+            ? preference : system.matches ? "dark" : "light";
+          const changed = theme !== root.dataset.theme;
+          root.dataset.theme = theme;
+          const button = document.querySelector("[data-toggle-theme]");
+          if (button) {
+            button.title = theme === "dark" ? "Включить светлую тему" : "Включить тёмную тему";
+            button.setAttribute("aria-label", button.title);
+          }
+          if (changed) dispatchEvent(new Event("contests-theme"));
+        };
+        read();
+        apply();
+        document.addEventListener("DOMContentLoaded", () => {
+          apply();
+          document.querySelector("[data-toggle-theme]")?.addEventListener("click", () => {
+            preference = root.dataset.theme === "dark" ? "light" : "dark";
+            try { localStorage.setItem(key, preference); } catch { /* private browsing */ }
+            apply();
+          });
+        });
+        system.addEventListener("change", apply);
+        addEventListener("pageshow", e => { if (e.persisted) { read(); apply(); } });
+        addEventListener("storage", e => { if (e.key === key || e.key === null) { read(); apply(); } });
+      })();
+    </script>
+    <script is:inline>
+      // Register before the first rendering opportunity, including history restores.
+      // Native navigation, scroll restoration and link activation stay with the browser.
+      (() => {
+        if (!("onpageswap" in window && "onpagereveal" in window && "navigation" in window)) return;
+        const label = (transition, otherURL) => {
+          if (!transition) return;
+          if (!otherURL) return transition.skipTransition();
+          const here = location.pathname;
+          const there = new URL(otherURL).pathname;
+          const catalog = here === "/";
+          if (!catalog && there !== "/") return transition.skipTransition();
+          const other = catalog ? there : here;
+          const sources = other === "/sources/";
+          const id = /^\/contests\/([a-zA-Z0-9._-]+)\/$/.exec(other)?.[1];
+          const element = sources
+            ? document.querySelector(".site-nav .nav-pill")
+            : id && document.querySelector(catalog
+                ? '.live-card[data-contest-id="' + id + '"]'
+                : '.detail-intro[data-detail-id="' + id + '"]');
+          if (!element) return transition.skipTransition();
+          const box = element.getBoundingClientRect();
+          const edge = sources ? 0 : document.querySelector(".masthead").getBoundingClientRect().bottom;
+          if (box.bottom <= edge || box.top >= innerHeight || !box.width) return transition.skipTransition();
+          element.style.viewTransitionName = sources ? "nav-pill" : "contest-card";
+          // Don't leave a stale name on an element retained in the back-forward cache.
+          transition.finished.then(() => element.style.removeProperty("view-transition-name"));
+        };
+        addEventListener("pageswap", e => label(e.viewTransition, e.activation?.entry?.url));
+        addEventListener("pagereveal", e => label(e.viewTransition, navigation.activation?.from?.url));
+      })();
+    </script>
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <title>{title} · Contests</title>
+  </head>
+  <body>
+    <div class="page-ambient" aria-hidden="true"></div>
+    <a class="skip" href="#content">Перейти к содержанию</a>
+    <header class="masthead">
+      <div class="page-width masthead-inner">
+        <a class="brand" href="/" aria-label="Contests, каталог конкурсов">
+          <img width="34" height="34" src="/mark.svg" alt="" />
+          Contests
+        </a>
+        <nav class="site-nav" aria-label="Основное меню">
+          {!realData && <span class="demo"><i aria-hidden="true"></i> Демо<span class="demo-suffix"> · данные вымышлены</span></span>}
+          {realData && <a class="nav-home" href="/" aria-label="Конкурсы" title="Конкурсы"
+            aria-current={Astro.url.pathname === "/" ? "page" : inContest ? "location" : undefined}>
+            {(Astro.url.pathname === "/" || inContest) && <i class="nav-pill" aria-hidden="true"></i>}
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/>
+              <rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>
+            </svg>
+            <span>Конкурсы</span>
+          </a>}
+          <a class="nav-sources" href="/sources/" aria-label="Источники" title="Источники"
+            aria-current={Astro.url.pathname === "/sources/" ? "page" : undefined}>
+            {realData && Astro.url.pathname === "/sources/" && <i class="nav-pill" aria-hidden="true"></i>}
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 3h10l4 4v14H5ZM14 3v5h5M9 12h6m-6 4h4"/>
+            </svg>
+            <span>Источники</span>
+          </a>
+          <button type="button" class="theme-switch" aria-label="Включить тёмную тему" title="Включить тёмную тему" data-toggle-theme>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4"/>
+                <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>
+              </svg>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 13A9.2 9.2 0 0 1 11 3a9 9 0 1 0 10 10Z"/>
+              </svg>
+          </button>
+        </nav>
+      </div>
+    </header>
+    <main id="content" class="page-width">
+      {realData && <p class="stale" data-stale-after={snapshot.staleAfter} hidden={!stale}>
+        Каталог давно не обновлялся. Сверьте сроки и правила с первоисточниками.
+      </p>}
+      <slot />
+    </main>
+    <footer class="page-width footer">
+      {realData ? (
+        <div>
+          <p class="verification">
+            {lastVerification ? <>Последняя сверка по каталогу: <time datetime={lastVerification}>{formatDay(lastVerification)}</time></>
+              : "Дата последней сверки не указана"}
+          </p>
+          <p>Даты проверки отдельных конкурсов могут отличаться. Перед подачей заявки уточните сроки и условия этого сезона у организатора и в вузе.</p>
+        </div>
+      ) : <span>Учебная версия. Конкурс, вуз, сроки и условия поступления вымышлены.</span>}
+    </footer>
+    <script>
+      // A missed nightly run cannot regenerate HTML. Show a stale notice even on a previously built page.
+      const notice = document.querySelector<HTMLElement>("[data-stale-after]");
+      if (notice) {
+        const refresh = () => { notice.hidden = Date.now() < Date.parse(notice.dataset.staleAfter!); };
+        refresh();
+        addEventListener("pageshow", refresh);
+        document.addEventListener("visibilitychange", refresh);
+      }
+    </script>
+  </body>
+</html>

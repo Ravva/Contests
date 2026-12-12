@@ -1,0 +1,52 @@
+import {test, expect} from "@playwright/test";
+import {readFileSync} from "node:fs";
+import type {Snapshot} from "../../scripts/catalog";
+
+test.skip(process.env.CONTESTS_MODE !== "preview","Requires public preview.");
+for(const mobile of [false,true]) test("university / profile / search together: "+(mobile?"mobile":"desktop"),async ({page})=>{
+  const data = JSON.parse(readFileSync(".data/catalog.json","utf8")) as Snapshot;
+  const sample = data.contests.filter(c=>c.universities.length&&c.sections.length)
+    .flatMap(c=>c.universities.map(university=>({contest:c,university})))
+    .sort((a,b)=>b.university.name.length-a.university.name.length)[0];
+  const {contest,university} = sample;
+  await page.setViewportSize(mobile?{width:360,height:800}:{width:1400,height:940});
+  await page.emulateMedia({colorScheme:mobile?"dark":"light"});
+  await page.goto("/");
+  await expect(page.locator("section[data-hydrated=true]")).toBeVisible();
+  const search = page.getByPlaceholder("Название, направление");
+  const field = page.getByRole("combobox",{name:"Вуз",exact:true});
+  const profile = page.getByLabel("Профиль",{exact:true});
+  await expect(search).toBeVisible();
+  await expect(profile).toBeVisible();
+  await expect(field).toContainText("Все вузы");
+  await expect(page.getByRole("button",{name:"Вуз и профиль"})).toHaveCount(0);
+  await field.click();
+  const menu = page.getByRole("listbox");
+  await expect(menu).toHaveCSS("scrollbar-width","thin");
+  await expect(menu).toHaveCSS("overflow-y","auto");
+  expect(await menu.evaluate(e=>e.scrollHeight>e.clientHeight && e.scrollWidth<=e.clientWidth)).toBe(true);
+  await menu.getByRole("option",{name:university.name,exact:true}).click();
+  await expect(field).toContainText(university.name);
+  const titleTerm = contest.title.trim().split(/\s+/).sort((a,b)=>b.length-a.length)[0];
+  const topicTerm = contest.sections[0].name.trim().split(/\s+/).sort((a,b)=>b.length-a.length)[0].slice(0,40);
+  await search.fill(titleTerm);
+  await profile.fill(topicTerm);
+  await expect(page.getByRole("heading",{name:contest.title,exact:true})).toBeVisible();
+  await expect(page).toHaveURL(/university=/);
+  await expect(page).toHaveURL(/profile=/);
+  await page.reload();
+  await expect(search).toHaveValue(titleTerm);
+  await expect(profile).toHaveValue(topicTerm);
+  await expect(field).toContainText(university.name);
+  await expect(page.getByRole("heading",{name:contest.title,exact:true})).toBeVisible();
+  await field.click();
+  await page.keyboard.press("Escape");
+  await expect(field).toContainText(university.name);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.getByRole("button",{name:"Сбросить фильтры"}).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("article")).toHaveCount(data.contests.length);
+  await expect(field).toContainText("Все вузы");
+  await expect(profile).toHaveValue("");
+  await expect(search).toHaveValue("");
+});

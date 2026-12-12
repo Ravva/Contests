@@ -1,0 +1,17 @@
+---
+import Page from "../layouts/Page.astro";
+import Catalog from "../components/Catalog";
+import { contests, realData, summary } from "../catalog";
+---
+<Page title="Инженерные конкурсы" description="Каталог инженерных конкурсов для школьников. Выбор по классу, профилю, вузу и условиям поступления.">
+  <section class:list={["intro", { "intro-catalog": realData }]}>
+    {realData && <img class="hero-art" src="/geometry.svg" width="360" height="180" alt="" />}
+    <h1>Инженерные конкурсы</h1>
+    <p>Подберите конкурс для своего класса и узнайте, что даёт диплом при поступлении.</p>
+  </section>
+  <noscript>
+    <style is:inline>.filters, .sorting { display: none; }</style>
+    <p class="noscript">Поиск работает с JavaScript. Все конкурсы доступны ниже.</p>
+  </noscript>
+  <Catalog client:load cards={contests.map(summary)} demo={!realData} />
+</Page>
