@@ -40,6 +40,7 @@ test("standalone live build serves current Appwrite rows, never demo, from one r
   const reads = [];
   let data = fixture();
   let failure;
+  let inFlight = 0, peak = 0;
   t.mock.method(globalThis, "fetch", async (input, options) => {
     const url = new URL(input);
     const table = url.pathname.split("/").at(-2);
@@ -52,6 +53,17 @@ test("standalone live build serves current Appwrite rows, never demo, from one r
     const revisions = fields.length === 2;
     assert.deepEqual(fields, ["$id", "$updatedAt", ...(revisions ? [] : columns[table])]);
     reads.push(table);
+    if (failure === "slow") {
+      peak = Math.max(peak, ++inFlight);
+      await new Promise(resolve => setTimeout(resolve, 10));
+      inFlight--;
+    }
+    if (table === "sections" && failure === "transient") {
+      failure = undefined;
+      return new Response("NOT_PUBLIC", { status: 500 });
+    }
+    if (table === "sections" && typeof failure === "number")
+      return new Response("NOT_PUBLIC", { status: failure });
     if (failure === "unavailable") return new Response("NOT_PUBLIC", { status: 503 });
     if (failure instanceof Error) throw failure;
     const rows = revisions
@@ -115,6 +127,34 @@ test("standalone live build serves current Appwrite rows, never demo, from one r
     await get("/contests/school/", 404);
     await get("/design-system/", 404);
     await get("/missing/", 404);
+  });
+
+  await t.test("two simultaneous visitors share only two permits and never share rows", async () => {
+    failure = "slow";
+    const start = reads.length;
+    await Promise.all([get("/"), get("/sources/")]);
+    assert.equal(peak, 2);
+    assert.equal(reads.length - start, 20);
+    failure = undefined;
+  });
+
+  await t.test("retry only a transient failed page; cap persistent errors and never retry 4xx", async t => {
+    const logs = t.mock.method(console, "error", () => {});
+    failure = "transient";
+    const start = reads.length;
+    assert.match(await get("/"), /Новый турнир/);
+    assert.equal(reads.length - start, 11);
+    assert.equal(reads.slice(start).filter(name => name === "sections").length, 3);
+    assert.equal(logs.mock.callCount(), 0);
+    for (const [status, count] of [[500, 3], [429, 1], [401, 1], [501, 1]]) {
+      const before = reads.length;
+      failure = status;
+      await get("/", 503);
+      assert.equal(reads.slice(before).filter(name => name === "sections").length, count);
+      assert.equal(JSON.parse(logs.mock.calls.at(-1).arguments[0]).status, status);
+    }
+    failure = undefined;
+    assert.equal(logs.mock.callCount(), 4);
   });
 
   await t.test("bad configuration, unavailable, changing, or unsafe rows fail closed and recover", async () => {

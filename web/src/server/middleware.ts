@@ -1,4 +1,5 @@
 import { defineMiddleware } from "astro:middleware";
+import { setTimeout as delay } from "node:timers/promises";
 import { viewCatalog } from "../catalog";
 import { makeSnapshot } from "./catalog.mjs";
 import { readTables, restReader } from "./reader.mjs";
@@ -22,6 +23,57 @@ class HttpFailure extends Error {
   constructor(readonly status: number) { super(); }
 }
 
+// Limit Appwrite load across concurrent visitors, including reading response bodies.
+// Only permits are shared; rows and revisions are always local to a single request.
+const waiting = new Set<() => void>();
+let active = 0;
+function acquire(signal: AbortSignal) {
+  signal.throwIfAborted();
+  return new Promise<void>((resolve, reject) => {
+    const abort = () => {
+      waiting.delete(start);
+      reject(signal.reason);
+    };
+    const start = () => {
+      waiting.delete(start);
+      signal.removeEventListener("abort", abort);
+      active++;
+      resolve();
+    };
+    if (active < 2) start();
+    else {
+      waiting.add(start);
+      signal.addEventListener("abort", abort, { once: true });
+    }
+  });
+}
+
+function limited(reader: ReturnType<typeof restReader>, signal: AbortSignal) {
+  return async (...args: Parameters<typeof reader>) => {
+    await acquire(signal);
+    try {
+      signal.throwIfAborted();
+      return await reader(...args);
+    } finally {
+      active--;
+      waiting.values().next().value?.();
+    }
+  };
+}
+
+const retryable = new Set([500, 502, 503, 504]);
+const fetchPage: typeof fetch = async (url, options) => {
+  const signal = options?.signal ?? undefined;
+  for (let attempt = 0; ; attempt++) {
+    signal?.throwIfAborted();
+    const response = await fetch(url, options);
+    if (response.ok) return response;
+    await response.body?.cancel().catch(() => {});
+    if (attempt === 2 || !retryable.has(response.status)) throw new HttpFailure(response.status);
+    await delay(60 * 2 ** attempt + Math.floor(Math.random() * 60), undefined, { signal });
+  }
+};
+
 function classify(error: unknown, phase: "configuration" | "consistency") {
   if (error instanceof HttpFailure) return { kind: "http", status: error.status };
   if (error instanceof Error && error.name === "TimeoutError") return { kind: "timeout" };
@@ -42,23 +94,23 @@ async function loadCatalog(request: Request) {
     database: process.env.APPWRITE_DATABASE_ID,
   };
   let phase: "configuration" | "consistency" = "configuration";
+  const stop = new AbortController();
+  const signal = AbortSignal.any([request.signal, stop.signal, AbortSignal.timeout(8_000)]);
   try {
-    const reader = restReader(config, async (url, options) => {
-      const response = await fetch(url, options);
-      if (!response.ok) throw new HttpFailure(response.status);
-      return response;
-    }, AbortSignal.any([request.signal, AbortSignal.timeout(6_000)]));
+    const reader = restReader(config, fetchPage, signal);
     phase = "consistency";
-    const tables = await readTables(reader);
+    const tables = await readTables(limited(reader, signal));
     const data = makeSnapshot(tables, "live", new Date().toISOString());
     if (data.contests.some(contest => contest.id === "demo-bridge"))
       throw new Error("Unexpected demo record.");
     return viewCatalog(data);
   } catch (error) {
+    const failure = classify(signal.aborted ? signal.reason : error, phase);
+    stop.abort(); // Cancel this request's other in-flight reads and queued permits.
     // Exactly one bounded diagnostic per failed request, never the underlying exception.
     console.error(JSON.stringify({
       event: "catalog-unavailable", endpoint: !!config.endpoint, project: !!config.project,
-      database: !!config.database, ...classify(error, phase),
+      database: !!config.database, ...failure,
     }));
     return undefined;
   }
