@@ -53,6 +53,7 @@ test("standalone live build serves current Appwrite rows, never demo, from one r
     assert.deepEqual(fields, ["$id", "$updatedAt", ...(revisions ? [] : columns[table])]);
     reads.push(table);
     if (failure === "unavailable") return new Response("NOT_PUBLIC", { status: 503 });
+    if (failure instanceof Error) throw failure;
     const rows = revisions
       ? data[table].map(({ $id, $updatedAt }) => ({
           $id, $updatedAt: failure === "race" ? "2026-01-04T02:01:00Z" : $updatedAt,
@@ -117,6 +118,7 @@ test("standalone live build serves current Appwrite rows, never demo, from one r
   });
 
   await t.test("bad configuration, unavailable, changing, or unsafe rows fail closed and recover", async () => {
+    const logs = t.mock.method(console, "error", () => {});
     process.env.APPWRITE_DATABASE_ID = "";
     await get("/", 503);
     process.env.APPWRITE_DATABASE_ID = "catalog";
@@ -134,5 +136,22 @@ test("standalone live build serves current Appwrite rows, never demo, from one r
     await get("/", 503);
     data = fixture();
     assert.match(await get("/"), /Турнир конструкторов/);
+    for (const code of ["ENOTFOUND", "CERT_HAS_EXPIRED", "NOT_PUBLIC"]) {
+      failure = new TypeError("NOT_PUBLIC", { cause: { code, detail: "NOT_PUBLIC" } });
+      await get("/", 503);
+    }
+    failure = new DOMException("NOT_PUBLIC", "TimeoutError");
+    await get("/", 503);
+    failure = undefined;
+    const baseLog = { event: "catalog-unavailable", endpoint: true, project: true, database: true };
+    const expected = [
+      { kind: "configuration", database: false },
+      ...Array(4).fill({ kind: "http", status: 503 }),
+      ...Array(3).fill({ kind: "consistency" }),
+      { kind: "network", code: "ENOTFOUND" }, { kind: "tls", code: "CERT_HAS_EXPIRED" },
+      { kind: "network" }, { kind: "timeout" },
+    ];
+    assert.deepEqual(logs.mock.calls.map(call => call.arguments), expected.map(fields =>
+      [JSON.stringify({ ...baseLog, ...fields })]));
   });
 });
