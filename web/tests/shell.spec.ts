@@ -7,14 +7,11 @@ test.skip(process.env.CONTESTS_MODE !== "preview","Requires public preview.");
 for(const mobile of [false,true]) test("navigation, sorting, catalogue review: "+(mobile?"mobile":"desktop"), async({page})=>{
   const data = JSON.parse(readFileSync(".data/catalog.json","utf8")) as Snapshot;
   const day = new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Moscow"}).format(new Date(data.generatedAt));
-  const latest = data.contests.map(c=>c.verifiedAt).filter(iso=>iso&&iso<=day&&Number.isFinite(Date.parse(iso))).sort().at(-1);
   const review = async () => {
     await expect(page.locator("main")).not.toContainText(/Сверка:|Дата сверки в каталоге:/);
-    await expect(page.locator("footer .verification")).toHaveCount(1);
-    if(latest) {
-      await expect(page.locator("footer time")).toHaveCount(1);
-      await expect(page.locator("footer time")).toHaveAttribute("datetime",latest);
-    }
+    await expect(page.locator("footer .verification")).toHaveText("Данные обновляются ежедневно.");
+    await expect(page.locator("footer time")).toHaveCount(0);
+    await expect(page.locator("footer")).toContainText("у организатора и в вузе.");
     expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   };
   const capture = async (label:string)=>{

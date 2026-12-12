@@ -102,7 +102,8 @@ test("standalone live build serves current Appwrite rows, never demo, from one r
     assert.match(home, /<article [^>]*data-contest-id="school"/);
     assert.match(home, /name="contests-source" content="live"/);
     assert.match(home, /href="\/contests\/school\/">Турнир конструкторов<\/a>/);
-    assert.match(home, /datetime="2026-01-03"/);
+    assert.match(home, /<p class="verification">Данные обновляются ежедневно\.<\/p>/);
+    assert.doesNotMatch(home, /datetime="2026-01-03"|Последняя сверка по каталогу|Дата последней сверки/);
     assert.doesNotMatch(home, /noindex/);
     assert.ok(home.includes('rel="canonical" href="' + origin + '/"'));
     const detail = await get("/contests/school/");

@@ -1,6 +1,6 @@
 ---
 import "@fontsource-variable/manrope";
-import { catalogFor, live, production, realData, formatDay } from "../catalog";
+import { catalogFor, live, production, realData } from "../catalog";
 import { palettes, materials, type Paint } from "../design-system/tokens";
 import "../styles/main.css";
 import "../styles/transitions.css";
@@ -10,7 +10,6 @@ const { title, description, noindex = false, canonicalPath = "/" } = Astro.props
 const canonical = production && Astro.site && !noindex ? Astro.site.origin + canonicalPath : "";
 const catalog = noindex ? undefined : catalogFor(Astro.locals);
 const snapshot = live ? undefined : catalog?.snapshot;
-const lastVerification = catalog?.lastVerification;
 const inContest = Astro.url.pathname.startsWith("/contests/");
 const stale = snapshot && realData && Date.now() >= Date.parse(snapshot.staleAfter);
 // Only the approved semantic palette goes into published HTML, never URL or catalogue input.
@@ -156,11 +155,8 @@ const themeCSS = `
     <footer class="page-width footer">
       {realData ? (
         <div>
-          {catalog && <p class="verification">
-            {lastVerification ? <>Последняя сверка по каталогу: <time datetime={lastVerification}>{formatDay(lastVerification)}</time></>
-              : "Дата последней сверки не указана"}
-          </p>}
-          <p>Даты проверки отдельных конкурсов могут отличаться. Перед подачей заявки уточните сроки и условия этого сезона у организатора и в вузе.</p>
+          <p class="verification">Данные обновляются ежедневно.</p>
+          <p>Перед подачей заявки уточните сроки и условия этого сезона у организатора и в вузе.</p>
         </div>
       ) : <span>Учебная версия. Конкурс, вуз, сроки и условия поступления вымышлены.</span>}
     </footer>
