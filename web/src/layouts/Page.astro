@@ -4,7 +4,7 @@ import { catalogFor, live, production, realData } from "../catalog";
 import AppearanceHead from "./AppearanceHead.astro";
 import AppearanceControls from "../components/AppearanceControls";
 import "../styles/main.css";
-import "../styles/transitions.css";
+import transitions from "../styles/transitions.css?inline";
 
 interface Props { title: string; description: string; noindex?: boolean; canonicalPath?: string; }
 const { title, description, noindex = false, canonicalPath = "/" } = Astro.props;
@@ -19,6 +19,8 @@ const stale = snapshot && realData && Date.now() >= Date.parse(snapshot.staleAft
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {/* The opt-in must be known before a streamed document's first reveal. */}
+    <style is:inline set:html={transitions} />
     <meta name="description" content={description} />
     {live && catalog && <meta name="contests-source" content="live" />}
     {snapshot && <meta name="contests-run-id" content={snapshot.runId} />}
@@ -30,28 +32,45 @@ const stale = snapshot && realData && Date.now() >= Date.parse(snapshot.staleAft
       // Native navigation, scroll restoration and link activation stay with the browser.
       (() => {
         if (!("onpageswap" in window && "onpagereveal" in window && "navigation" in window)) return;
+        const here = location.pathname;
+        const catalog = here === "/";
+        const target = otherURL => {
+          if (!otherURL) return;
+          const otherPage = new URL(otherURL);
+          if (otherPage.origin !== location.origin) return;
+          const there = otherPage.pathname;
+          if (!catalog && there !== "/") return;
+          const other = catalog ? there : here;
+          if (other === "/sources/") return {name:"nav-pill",selector:".site-nav .nav-pill"};
+          const id = /^\/contests\/([a-zA-Z0-9._-]+)\/$/.exec(other)?.[1];
+          if (id) return {name:"contest-card",selector:catalog
+            ? '.live-card[data-contest-id="' + id + '"]'
+            : '.detail-intro[data-detail-id="' + id + '"]'};
+        };
+        // A streamed header can reach pagereveal before the destination exists.
+        // Wait only on a matching navigation, not on a cold load, scripts or images.
+        const incoming = target(navigation.activation?.from?.url);
+        if (incoming && matchMedia("(prefers-reduced-motion:no-preference) and (forced-colors:none)").matches) {
+          const gate = document.createElement("link");
+          gate.rel = "expect";
+          gate.href = incoming.name === "nav-pill" ? "#nav-ready" : "#content-ready";
+          gate.setAttribute("blocking","render");
+          document.head.append(gate);
+        }
         const label = (transition, otherURL) => {
           if (!transition) return;
-          if (!otherURL) return transition.skipTransition();
-          const here = location.pathname;
-          const there = new URL(otherURL).pathname;
-          const catalog = here === "/";
-          if (!catalog && there !== "/") return transition.skipTransition();
-          const other = catalog ? there : here;
-          const sources = other === "/sources/";
-          const id = /^\/contests\/([a-zA-Z0-9._-]+)\/$/.exec(other)?.[1];
-          const element = sources
-            ? document.querySelector(".site-nav .nav-pill")
-            : id && document.querySelector(catalog
-                ? '.live-card[data-contest-id="' + id + '"]'
-                : '.detail-intro[data-detail-id="' + id + '"]');
+          const pair = target(otherURL);
+          const element = pair && document.querySelector(pair.selector);
           if (!element) return transition.skipTransition();
           const box = element.getBoundingClientRect();
-          const edge = sources ? 0 : document.querySelector(".masthead").getBoundingClientRect().bottom;
+          const edge = pair.name === "nav-pill" ? 0 : document.querySelector(".masthead").getBoundingClientRect().bottom;
           if (box.bottom <= edge || box.top >= innerHeight || !box.width) return transition.skipTransition();
-          element.style.viewTransitionName = sources ? "nav-pill" : "contest-card";
-          // Don't leave a stale name on an element retained in the back-forward cache.
-          transition.finished.then(() => element.style.removeProperty("view-transition-name"));
+          // Don't mutate a React-owned card before hydration on the return trip.
+          const rule = document.createElement("style");
+          rule.dataset.transitionTarget = pair.name;
+          rule.textContent = pair.selector + "{view-transition-name:" + pair.name + "}";
+          document.head.append(rule);
+          transition.finished.then(() => rule.remove());
         };
         addEventListener("pageswap", e => label(e.viewTransition, e.activation?.entry?.url));
         addEventListener("pagereveal", e => label(e.viewTransition, navigation.activation?.from?.url));
@@ -92,11 +111,13 @@ const stale = snapshot && realData && Date.now() >= Date.parse(snapshot.staleAft
         </nav>
       </div>
     </header>
+    <span id="nav-ready" hidden></span>
     <main id="content" class="page-width">
       {snapshot && realData && <p class="stale" data-stale-after={snapshot.staleAfter} hidden={!stale}>
         Каталог давно не обновлялся. Сверьте сроки и правила с первоисточниками.
       </p>}
       <slot />
+      <span id="content-ready" hidden></span>
     </main>
     <footer class="page-width footer">
       {realData ? (

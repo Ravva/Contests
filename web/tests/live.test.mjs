@@ -107,6 +107,15 @@ test("standalone live build serves current Appwrite rows, never demo, from one r
     assert.doesNotMatch(home, /noindex/);
     assert.ok(home.includes('rel="canonical" href="' + origin + '/"'));
     const detail = await get("/contests/school/");
+    // Streaming can reveal the header before the shared element. Both documents
+    // must opt in early and only release their render gate after the target.
+    for (const [html,target] of [[home,'data-contest-id="school"'],[detail,'class="detail-intro"']]) {
+      const head = html.slice(0,html.indexOf("</head>"));
+      assert.match(head, /@view-transition\s*\{\s*navigation:\s*auto/);
+      assert.match(head, /#content-ready/);
+      assert.ok(html.indexOf(target) > head.length);
+      assert.ok(html.indexOf('id="content-ready"') > html.indexOf(target));
+    }
     assert.match(detail, /<h1>Турнир конструкторов<\/h1>/);
     assert.match(detail, /datetime="2027-01-30"/);
     assert.ok(detail.includes('rel="canonical" href="' + origin + '/contests/school/"'));
