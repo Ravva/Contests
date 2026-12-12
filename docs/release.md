@@ -14,7 +14,7 @@ Contests в режиме CONTESTS_MODE=live отдаёт HTML на сервер�
 
 ### GitHub Actions
 
-В .github/workflows/deploy.yml проверки запускаются на pull request и push в main. В окружении production задать APPWRITE_ENDPOINT, APPWRITE_PROJECT_ID и CONTESTS_SITE_ID как variables, а CONTESTS_DEPLOY_KEY как отдельный секрет с правами sites.read и sites.write. Ограничить окружение веткой main. Этот ключ нужен только для публикации кода, не для чтения или записи строк БД.
+В .github/workflows/deploy.yml проверки запускаются на pull request и push в main. В окружении production задать APPWRITE_ENDPOINT, APPWRITE_PROJECT_ID и CONTESTS_SITE_ID как variables, а CONTESTS_DEPLOY_KEY как отдельный секрет с правами sites.read и sites.write. Ограничить окружение веткой main. Ключ выдаётся владельцем в консоли проекта Appwrite (API Keys). Указать срок действия, не использовать ключ ночного агента и не пересылать ключ в чат. Новый ключ можно передать прямо в GitHub: Settings → Environments → production → Environment secrets. После замены выполнить stage, затем отозвать старый ключ. Права на чтение и запись строк БД этому ключу не нужны.
 
 Ручной запуск workflow из main: validate — проверки без обращения к продакшену; stage — собрать кандидат в Appwrite без активации; activate — собрать и активировать с проверкой на домене. После первого успешного выпуска переменная репозитория CONTESTS_AUTODEPLOY=true включает выпуск на push. Если проверка на домене не пройдёт, скрипт восстановит предыдущий deployment, если никто другой не успел переключить сайт. Убрать переменную или поставить false можно без остановки сайта.
 
