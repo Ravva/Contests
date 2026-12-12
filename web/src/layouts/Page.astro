@@ -1,15 +1,18 @@
 ---
 import "@fontsource-variable/manrope";
-import { production, realData, snapshot, formatDay, lastVerification } from "../catalog";
+import { catalogFor, live, production, realData, formatDay } from "../catalog";
 import { palettes, materials, type Paint } from "../design-system/tokens";
 import "../styles/main.css";
 import "../styles/transitions.css";
 
-interface Props { title: string; description: string; noindex?: boolean; }
-const { title, description, noindex = false } = Astro.props;
-const canonical = production && Astro.site && !noindex ? new URL(Astro.url.pathname, Astro.site).href : "";
+interface Props { title: string; description: string; noindex?: boolean; canonicalPath?: string; }
+const { title, description, noindex = false, canonicalPath = "/" } = Astro.props;
+const canonical = production && Astro.site && !noindex ? Astro.site.origin + canonicalPath : "";
+const catalog = noindex ? undefined : catalogFor(Astro.locals);
+const snapshot = live ? undefined : catalog?.snapshot;
+const lastVerification = catalog?.lastVerification;
 const inContest = Astro.url.pathname.startsWith("/contests/");
-const stale = realData && Date.now() >= Date.parse(snapshot.staleAfter);
+const stale = snapshot && realData && Date.now() >= Date.parse(snapshot.staleAfter);
 // Only the approved semantic palette goes into published HTML, never URL or catalogue input.
 const paint = (p: Paint) => Object.entries(p).map(([name,value]) => `--mint-${name}:${value};`).join("");
 const themeCSS = `
@@ -26,8 +29,9 @@ const themeCSS = `
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
-    <meta name="contests-run-id" content={snapshot.runId} />
-    {realData && <meta name="contests-snapshot-time" content={snapshot.generatedAt} />}
+    {live && catalog && <meta name="contests-source" content="live" />}
+    {snapshot && <meta name="contests-run-id" content={snapshot.runId} />}
+    {snapshot && realData && <meta name="contests-snapshot-time" content={snapshot.generatedAt} />}
     {canonical ? <link rel="canonical" href={canonical} /> : <meta name="robots" content="noindex,nofollow" />}
     <meta name="color-scheme" content="light dark" />
     <style is:inline set:html={themeCSS} />
@@ -144,7 +148,7 @@ const themeCSS = `
       </div>
     </header>
     <main id="content" class="page-width">
-      {realData && <p class="stale" data-stale-after={snapshot.staleAfter} hidden={!stale}>
+      {snapshot && realData && <p class="stale" data-stale-after={snapshot.staleAfter} hidden={!stale}>
         Каталог давно не обновлялся. Сверьте сроки и правила с первоисточниками.
       </p>}
       <slot />
@@ -152,10 +156,10 @@ const themeCSS = `
     <footer class="page-width footer">
       {realData ? (
         <div>
-          <p class="verification">
+          {catalog && <p class="verification">
             {lastVerification ? <>Последняя сверка по каталогу: <time datetime={lastVerification}>{formatDay(lastVerification)}</time></>
               : "Дата последней сверки не указана"}
-          </p>
+          </p>}
           <p>Даты проверки отдельных конкурсов могут отличаться. Перед подачей заявки уточните сроки и условия этого сезона у организатора и в вузе.</p>
         </div>
       ) : <span>Учебная версия. Конкурс, вуз, сроки и условия поступления вымышлены.</span>}

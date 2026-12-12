@@ -4,7 +4,7 @@ import {resolve} from "node:path";
 import {keys,palettes} from "../src/design-system/tokens";
 
 const route = "/design-system/";
-const production = process.env.CONTESTS_MODE === "production";
+const production = ["production", "live"].includes(process.env.CONTESTS_MODE ?? "");
 async function shot(page:Page, name:string) {
   await page.evaluate(()=>document.fonts.ready);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);

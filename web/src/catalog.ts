@@ -1,10 +1,11 @@
-// Server-only build input. No Appwrite SDK, credentials or raw database rows in the client.
+// The browser gets only the small Card projection, not the underlying tables.
 import { readFileSync } from "node:fs";
-import type { Snapshot, Contest } from "../../scripts/catalog";
+import type { Snapshot, Contest } from "./server/types";
 import { demo } from "./demo";
 
-export const production = process.env.CONTESTS_MODE === "production";
-export const realData = production || process.env.CONTESTS_MODE === "preview";
+export const live = __CONTESTS_MODE__ === "live";
+export const production = live || __CONTESTS_MODE__ === "production";
+export const realData = production || __CONTESTS_MODE__ === "preview";
 
 function readSnapshot(): Snapshot {
   const data = JSON.parse(readFileSync(".data/catalog.json", "utf8")) as Snapshot;
@@ -20,10 +21,13 @@ function readSnapshot(): Snapshot {
   return data;
 }
 
-export const snapshot = realData ? readSnapshot() : demo;
-export const contests = snapshot.contests.toSorted((a, b) =>
-  (a.rank ?? Infinity) - (b.rank ?? Infinity) || a.title.localeCompare(b.title,"ru") || a.id.localeCompare(b.id,"en"),
-);
+const staticCatalog = live ? undefined : viewCatalog(realData ? readSnapshot() : demo);
+
+export function catalogFor(locals: App.Locals = {}): Catalog {
+  const catalog = live ? locals.catalog : staticCatalog;
+  if (!catalog) throw new Error("Missing request catalog.");
+  return catalog;
+}
 
 export function safeURL(raw: string): string | undefined {
   try {
@@ -45,13 +49,19 @@ export function gradeLabel(grades: number[]): string {
   return (all ? first + "–" + last : ordered.join(", ")) + " классы";
 }
 
-const snapshotDay = new Intl.DateTimeFormat("sv-SE", {timeZone:"Europe/Moscow"}).format(new Date(snapshot.generatedAt));
-// A snapshot can include records checked on different dates. Never infer a
-// verification date from the nightly export, a future date or an invalid day.
-export const lastVerification = contests.map(c=>c.verifiedAt).filter(day => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day > snapshotDay || !Number.isFinite(Date.parse(day))) return false;
-  return new Date(day).toISOString().slice(0,10) === day;
-}).sort().at(-1);
+export function viewCatalog(snapshot: Snapshot) {
+  const contests = snapshot.contests.toSorted((a, b) =>
+    (a.rank ?? Infinity) - (b.rank ?? Infinity) || a.title.localeCompare(b.title,"ru") || a.id.localeCompare(b.id,"en"),
+  );
+  const day = new Intl.DateTimeFormat("sv-SE", {timeZone:"Europe/Moscow"}).format(new Date(snapshot.generatedAt));
+  // A read or export time is not a verification date. Use only reported checks.
+  const lastVerification = contests.map(c=>c.verifiedAt).filter(verified => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(verified) || verified > day || !Number.isFinite(Date.parse(verified))) return false;
+    return new Date(verified).toISOString().slice(0,10) === verified;
+  }).sort().at(-1);
+  return { snapshot, contests, lastVerification, day };
+}
+export type Catalog = ReturnType<typeof viewCatalog>;
 // The validated snapshot owns the classification; never derive it from a text field.
 export function benefitGroup(c: Contest): string[] {
   return c.benefits.map(b => b.type);
@@ -63,9 +73,9 @@ export function benefitLabel(c: Contest) {
   if (tags.includes("points")) return "Дополнительные баллы";
   return "Особые права";
 }
-export function summary(c: Contest) {
+export function summary(c: Contest, catalogDay: string) {
   const deadlines = c.stages.map(s => s.applicationDeadlineIso).filter(Boolean).sort();
-  const next = deadlines.find(day => day >= snapshotDay);
+  const next = deadlines.find(day => day >= catalogDay);
   const recent = deadlines.at(-1);
   const deadline = next || recent || "";
   const pending = c.stages.some(s => s.applicationDeadline && !s.applicationDeadlineIso);

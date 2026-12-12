@@ -1,8 +1,9 @@
 ---
 import Page from "../layouts/Page.astro";
-import { contests, contestPath, safeURL, realData } from "../catalog";
+import { catalogFor, contestPath, safeURL, realData } from "../catalog";
+const { contests } = catalogFor(Astro.locals);
 ---
-<Page title="Источники и документы" description="Сайты конкурсов, условия участия и правила приёма по каждому конкурсу.">
+<Page title="Источники и документы" description="Сайты конкурсов, условия участия и правила приёма по каждому конкурсу." canonicalPath="/sources/">
   <nav class="crumbs" aria-label="Навигация по каталогу">
     <a href="/"><span aria-hidden="true">←</span> Все конкурсы</a>
   </nav>

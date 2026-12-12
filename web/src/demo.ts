@@ -1,4 +1,4 @@
-import type { Snapshot } from "../../scripts/catalog";
+import type { Snapshot } from "./server/types";
 
 /** Intentionally synthetic; never append this item to a public build. */
 export const demo: Snapshot = {

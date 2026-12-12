@@ -1,20 +1,22 @@
 ---
 import Page from "../../layouts/Page.astro";
 import DetailGlass from "../../components/CardGlass";
-import { contests, formatDay, realData, safeURL, summary } from "../../catalog";
-import type { Contest } from "../../../../scripts/catalog";
+import { catalogFor, contestPath, formatDay, realData, safeURL, summary } from "../../catalog";
 
+// Only the offline demo, preview and manual static archive enumerate IDs at build time.
+// In live mode Astro ignores this hook and resolves the ID against this request's data.
 export function getStaticPaths() {
-  return contests.map(contest => ({ params: { id: contest.id }, props: { contest } }));
+  return catalogFor().contests.map(contest => ({ params: { id: contest.id } }));
 }
-interface Props { contest: Contest; }
-const { contest } = Astro.props;
-const card = summary(contest);
+const { contests, day } = catalogFor(Astro.locals);
+const contest = contests.find(c => c.id === Astro.params.id);
+if (!contest) return Astro.rewrite("/404/");
+const card = summary(contest, day);
 const site = safeURL(contest.officialUrl);
 const documents = contest.documents.filter(d => safeURL(d.url) && safeURL(d.url) !== site);
 const uncertain = card.benefits.includes("unknown");
 ---
-<Page title={contest.title} description={contest.title + ". Условия участия, направления, сроки и первоисточники."}>
+<Page title={contest.title} description={contest.title + ". Условия участия, направления, сроки и первоисточники."} canonicalPath={contestPath(contest)}>
   <nav class="crumbs" aria-label="Навигация по каталогу">
     <a href="/"><span aria-hidden="true">←</span> Все конкурсы</a>
   </nav>

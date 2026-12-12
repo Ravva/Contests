@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
 import { resolve } from "node:path";
 
-test.skip(["preview","production"].includes(process.env.CONTESTS_MODE ?? ""), "Synthetic fixture only.");
+test.skip(["preview","production","live"].includes(process.env.CONTESTS_MODE ?? ""), "Synthetic fixture only.");
 const detail = "/contests/demo-bridge/";
 const title = "Мост будущего";
 
