@@ -1,0 +1,66 @@
+name: Contests CI and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "validate: CI only; stage: Appwrite build without activation; activate: deploy and verify"
+        type: choice
+        options: [validate, stage, activate]
+        default: validate
+
+permissions:
+  contents: read
+
+concurrency:
+  group: contests-ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm --prefix web ci --ignore-scripts
+      - run: npm --prefix web run check
+      - run: npm --prefix web run vendor:check
+      - run: node --test scripts/*.test.mjs
+      - run: npm --prefix web run test:live
+
+  deploy:
+    needs: verify
+    if: >-
+      github.repository == 'Ravva/Contests' && github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'push' && vars.CONTESTS_AUTODEPLOY == 'true') ||
+       (github.event_name == 'workflow_dispatch' && inputs.mode != 'validate'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    environment: production
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+      - name: Build candidate on Appwrite and conditionally activate
+        env:
+          APPWRITE_ENDPOINT: ${{ vars.APPWRITE_ENDPOINT }}
+          APPWRITE_PROJECT_ID: ${{ vars.APPWRITE_PROJECT_ID }}
+          CONTESTS_SITE_ID: ${{ vars.CONTESTS_SITE_ID }}
+          CONTESTS_DEPLOY_KEY: ${{ secrets.CONTESTS_DEPLOY_KEY }}
+          CONTESTS_DEPLOY_MODE: ${{ (github.event_name == 'push' && 'activate') || inputs.mode }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/deploy-live.mjs
