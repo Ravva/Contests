@@ -3,7 +3,8 @@ import type { Card } from "../catalog";
 import { GlassInput } from "./liquid-glass/glass-input";
 import { GlassSelect } from "./liquid-glass/glass-select";
 import { CardGlass, useAppearance, useCardBudget } from "./CardGlass";
-import { materials, palettes, type Scheme } from "../design-system/tokens";
+import { ActionButton } from "./ActionButton";
+import { materials, palettes, type Palette, type Scheme } from "../design-system/tokens";
 import { gradeOptions as grades } from "../grade-options";
 
 const benefits = [
@@ -53,7 +54,7 @@ const arrow = <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="cu
   <path d="M4 12h16m-7-7 7 7-7 7" />
 </svg>;
 
-function DemoCard({item}: {item: Card}) {
+function DemoCard({item,enabled}: {item: Card; enabled:boolean}) {
   return (
     <article className="contest-card">
       <div className="art">
@@ -67,18 +68,20 @@ function DemoCard({item}: {item: Card}) {
           <div><dt>За победу</dt><dd className="points">{item.points}</dd></div>
           <div><dt>Заявки до</dt><dd><time dateTime={item.deadline}>{item.deadlineLabel}</time></dd></div>
         </dl>
-        <a className="cta" href={item.path}>Условия конкурса{arrow}</a>
+        <ActionButton enabled={enabled} asChild material="tinted" size="lg">
+          <a className="cta" href={item.path}>Условия конкурса{arrow}</a>
+        </ActionButton>
         <span className="example-note">Вымышленный пример</span>
       </div>
     </article>
   );
 }
 
-function LiveCard({item,glass,scheme}: {item:Card;glass:boolean;scheme:Scheme}) {
+function LiveCard({item,glass,scheme,palette}: {item:Card;glass:boolean;scheme:Scheme;palette:Palette}) {
   const related = item.profile.join(", ");
   return (
     <article className="live-card" data-contest-id={item.id} data-glass-host="">
-      {glass && <CardGlass scheme={scheme}/>}
+      {glass && <CardGlass scheme={scheme} palette={palette}/>}
       <div className="subject">
         <span>{item.level || "Конкурс"}</span>
         <span>{item.gradeLabel}</span>
@@ -91,7 +94,11 @@ function LiveCard({item,glass,scheme}: {item:Card;glass:boolean;scheme:Scheme}) 
           <div><dt>При поступлении</dt><dd>{item.benefit}</dd></div>
           <div><dt>Срок · уточните трек</dt><dd>{item.deadline ? <time dateTime={item.deadline}>{item.deadlineLabel}</time> : item.deadlineLabel}</dd></div>
         </dl>
-        <span className="explore" aria-hidden="true">Условия {arrow}</span>
+        {/* The existing title link covers this cue. Do not duplicate its tab stop
+            or add a canvas inside an already-glazed surface on every card. */}
+        <ActionButton asChild material="tinted">
+          <span className="explore" aria-hidden="true">Условия {arrow}</span>
+        </ActionButton>
       </div>
     </article>
   );
@@ -105,8 +112,14 @@ function found(n: number) {
   return `Найдено ${n} ${last > 1 && last < 5 && (mod < 12 || mod > 14) ? "конкурса" : "конкурсов"}`;
 }
 
-export default function Catalog({cards, demo}: {cards: Card[]; demo: boolean}) {
-  const [filters, setFilters] = useState(defaults);
+type CatalogProps = {
+  cards: Card[];
+  demo: boolean;
+  /** Embedded examples use their own state, not the host page's query string. */
+  initialFilters?: Partial<Filters>;
+};
+export default function Catalog({cards, demo, initialFilters}: CatalogProps) {
+  const [filters, setFilters] = useState(() => ({...defaults, ...initialFilters}));
   const [ready, setReady] = useState(false);
   const universities = useMemo(() => {
     const entries = new Map(cards.flatMap(c => c.universities.map(u => [u.id, u.name] as const)));
@@ -115,6 +128,7 @@ export default function Catalog({cards, demo}: {cards: Card[]; demo: boolean}) {
   }, [cards]);
 
   useEffect(() => {
+    if (initialFilters) { setReady(true); return; }
     const restore = () => {
       const current = fromURL(universities);
       // Remove obsolete deep links (e.g. ?grade=6), keeping the remaining query and hash.
@@ -129,11 +143,12 @@ export default function Catalog({cards, demo}: {cards: Card[]; demo: boolean}) {
     setReady(true);
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
-  }, [universities]);
+  }, [universities, initialFilters]);
 
   function update(values: Partial<Filters>) {
     const next = { ...filters, ...values };
     setFilters(next);
+    if (initialFilters) return;
     const params = new URLSearchParams();
     for (const key of Object.keys(defaults) as (keyof Filters)[]) {
       if (next[key].trim() && next[key] !== defaults[key]) params.set(key, next[key]);
@@ -148,13 +163,15 @@ export default function Catalog({cards, demo}: {cards: Card[]; demo: boolean}) {
   const visible = cards.filter(item => matches(item,filters));
   if (filters.sort === "date") visible.sort((a,b) => (a.next || "z").localeCompare(b.next || "z"));
   const grid = useRef<HTMLDivElement>(null);
-  const {scheme,enabled} = useAppearance();
+  const {scheme,palette,enabled} = useAppearance();
   const active = useCardBudget(grid,visible.map(c=>c.id).join("|"),enabled && !demo);
-  const optics = {tintColor:palettes.mint[scheme].paper};
+  const optics = {tintColor:palettes[palette][scheme].paper};
+  const appearance = palette + scheme;
+  const resetAction = <ActionButton enabled={enabled} className="reset" onClick={reset}>Сбросить фильтры</ActionButton>;
   const changed = (Object.keys(defaults) as (keyof Filters)[]).some(k => filters[k] !== defaults[k]);
   return (
     <section aria-label="Каталог конкурсов" data-hydrated={ready}>
-      <div key={scheme} className="filters" role="search" aria-label="Поиск и фильтры">
+      <div key={appearance} className="filters" role="search" aria-label="Поиск и фильтры">
         <div className="search-field">
           <label htmlFor="search">Поиск</label>
           <GlassInput
@@ -181,20 +198,21 @@ export default function Catalog({cards, demo}: {cards: Card[]; demo: boolean}) {
       </div>
       <div className="results-bar">
         <p role="status" aria-live="polite" aria-atomic="true">{found(visible.length)}</p>
-        {changed && <button className="reset" type="button" onClick={reset}>Сбросить фильтры</button>}
-        {!demo && <GlassSelect key={scheme} className="sorting" tempo="quick" label="Сортировка"
+        {changed && !!visible.length && resetAction}
+        {!demo && <GlassSelect key={appearance} className="sorting" tempo="quick" label="Сортировка"
           options={sorting} value={filters.sort} onValueChange={sort=>update({sort:sort ?? "rank"})}/>}
       </div>
       {visible.length ? (
         <div ref={grid} className={demo ? "demo-results" : "live-results"}>
-          {visible.map(item => demo ? <DemoCard key={item.id} item={item} /> :
-            <LiveCard key={item.id} item={item} scheme={scheme} glass={enabled && active.includes(item.id)}/>)}
+          {visible.map(item => demo ? <DemoCard key={item.id} item={item} enabled={enabled}/> :
+            <LiveCard key={item.id} item={item} scheme={scheme} palette={palette} glass={enabled && active.includes(item.id)}/>)}
         </div>
       ) : (
         <div className="empty">
           <span aria-hidden="true">{searchIcon}</span>
           <h2>Ничего не найдено</h2>
           <p>Измените запрос или сбросьте фильтры.{demo && " В демоверсии один конкурс."}</p>
+          {changed && resetAction}
         </div>
       )}
     </section>

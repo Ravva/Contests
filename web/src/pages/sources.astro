@@ -1,11 +1,12 @@
 ---
 import Page from "../layouts/Page.astro";
+import {ActionLink} from "../components/ActionButton";
 import { catalogFor, contestPath, safeURL, realData } from "../catalog";
 const { contests } = catalogFor(Astro.locals);
 ---
 <Page title="Источники и документы" description="Сайты конкурсов, условия участия и правила приёма по каждому конкурсу." canonicalPath="/sources/">
   <nav class="crumbs" aria-label="Навигация по каталогу">
-    <a href="/"><span aria-hidden="true">←</span> Все конкурсы</a>
+    <ActionLink client:load href="/" label="Все конкурсы" secondary/>
   </nav>
   <section class="intro sources-intro">
     <h1>Источники и документы</h1>

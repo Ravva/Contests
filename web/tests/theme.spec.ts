@@ -62,7 +62,7 @@ for (const mode of ["no-webgl","reduced-motion"]) test("static cards "+mode,asyn
   await page.setViewportSize({width:360,height:800});
   await page.goto("/");
   await expect(page.locator("section[data-hydrated=true]")).toBeVisible();
-  await page.getByRole("button",{name:"Включить тёмную тему"}).click();
+  await page.getByRole("button",{name:"Включить светлую тему"}).click();
   await expect(page.locator(".live-card canvas")).toHaveCount(0);
   await page.getByRole("article").first().getByRole("link").click();
   await expect(page.getByRole("heading",{name:"Что даёт диплом"})).toBeVisible();

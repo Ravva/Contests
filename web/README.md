@@ -42,7 +42,7 @@ npm.cmd --prefix web run test -- preview.spec.ts
 
 ## Компоненты и лицензии
 
-Использованы реальные GlassInput и GlassSelect из [Liquid Glass UI](https://liquidglass.onemorethink.dev/), с CSS-отображением при отсутствии WebGL 2. Системные тёмная тема и уменьшение движения поддержаны стилями. Снимок исходников реестра от 12.12.2026 зафиксирован в `src/components/liquid-glass/`, [MIT](public/LICENSE-Liquid-Glass.txt). Внешний CDN во время работы не нужен.
+Для кнопок палитры и светлого/тёмного режима в шапке используется [Glisse Button](https://glisse.kelvinzhang.com/docs/components/button) версии 1.0.2 ([MIT](public/LICENSE-Glisse.txt)). Для остальных действий и фильтров используются оригинальные GlassButton, GlassInput и GlassSelect из [Liquid Glass UI](https://liquidglass.onemorethink.dev/), с CSS-отображением при отсутствии WebGL 2. По умолчанию включена тёмная тема «Хвоя + мята». В шапке доступны три палитры и два режима, выбор сохраняется отдельно. См. [дизайн-систему](../docs/design-system.md). Исходники реестра зафиксированы в `src/components/liquid-glass/` и `design-vendor/liquid-glass/`, [MIT](public/LICENSE-Liquid-Glass.txt). Внешний CDN во время работы не нужен.
 
 SHA-256 ответов реестра (проверка отдельных локальных файлов: `tests/verify-vendor.mjs`):
 

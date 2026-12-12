@@ -9,6 +9,7 @@ for (const mobile of [false,true]) test("grade menu + obsolete URL: "+(mobile?"m
   const data = JSON.parse(readFileSync(".data/catalog.json","utf8")) as Snapshot;
   await page.setViewportSize(mobile?{width:360,height:430}:{width:1400,height:940});
   await page.emulateMedia({colorScheme:mobile?"dark":"light"});
+  if (!mobile) await page.addInitScript(()=>localStorage.setItem("contests-theme","light"));
   await page.goto("/?grade=6&sort=date#content");
   await expect(page.locator("section[data-hydrated=true]")).toBeVisible();
   await expect(page).toHaveURL(/\/\?sort=date#content$/);

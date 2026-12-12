@@ -1,0 +1,11 @@
+// Application adapter, not upstream code. Reuse the catalogue's renderer and
+// its CSS fallback without patching either of the two published controls.
+import {createContext, createElement, useContext} from "react";
+import {GlassLayer as Layer, GlassStyles, type GlassLayerProps} from "../../src/components/liquid-glass/glass-layer";
+export {GlassSwap, type GlassMaterial, type GlassOptics} from "../../src/components/liquid-glass/glass-layer";
+
+export const QuietGlass = createContext(false);
+export function GlassLayer(props:GlassLayerProps) {
+  const quiet = useContext(QuietGlass);
+  return quiet ? createElement(GlassStyles) : createElement(Layer, props);
+}

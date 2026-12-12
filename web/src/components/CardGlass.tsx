@@ -1,21 +1,24 @@
 import {useEffect, useState, type RefObject} from "react";
 import {GlassLayer} from "./liquid-glass/glass-layer";
 import {getGlassEngine} from "./liquid-glass/engine";
-import {materials, palettes, type Scheme} from "../design-system/tokens";
+import {keys, materials, palettes, type Palette, type Scheme} from "../design-system/tokens";
 
-/** Keep server HTML and initial hydration identical. The system preference and the
- * local override are resolved in Page.astro before the first paint. */
+/** Keep server HTML and initial hydration identical. AppearanceHead resolves saved
+ * choices before paint; React reads only the resulting, validated state. */
 export function useAppearance() {
-  const [view,setView] = useState<{scheme: Scheme; enabled:boolean}>({scheme:"light",enabled:false});
+  const [view,setView] = useState<{scheme:Scheme; palette:Palette; enabled:boolean; ready:boolean}>(
+    {scheme:"dark",palette:"mint",enabled:false,ready:false}
+  );
   useEffect(()=>{
     const quiet = matchMedia("(prefers-reduced-motion: reduce), (forced-colors: active)");
     const refresh = () => {
-      const scheme = document.documentElement.dataset.theme==="dark" ? "dark" : "light";
+      const scheme = document.documentElement.dataset.theme==="light" ? "light" : "dark";
+      const palette = keys.find(key=>key===document.documentElement.dataset.palette) ?? "mint";
       let enabled = false;
       if (!quiet.matches) {
         try { enabled = !!getGlassEngine(); } catch { /* Leave the native CSS surface in place. */ }
       }
-      setView({scheme,enabled});
+      setView({scheme,palette,enabled,ready:true});
     };
     refresh();
     quiet.addEventListener("change",refresh);
@@ -59,10 +62,10 @@ export function useCardBudget(grid: RefObject<HTMLDivElement | null>, ids:string
   return active;
 }
 
-export function CardGlass({scheme,detail=false}:{scheme:Scheme;detail?:boolean}) {
-  const p = palettes.mint[scheme];
+export function CardGlass({scheme,palette,detail=false}:{scheme:Scheme;palette:Palette;detail?:boolean}) {
+  const p = palettes[palette][scheme];
   const light = scheme === "light";
-  return <GlassLayer key={scheme} material="clear" swell={false} pull={false} live={false}
+  return <GlassLayer key={palette+scheme} material="clear" swell={false} pull={false} live={false}
     backdrop={detail?".detail-header":".live-results"}
     except={detail?".detail-intro":".live-card"} blur={materials.card.blur} tint={light?.63:materials.card.tint.dark}
     optics={{tintColor:p.paper, saturation:1.28, cursorLight:false, borderColor:"#ffffff", borderWidth:1,
@@ -70,7 +73,7 @@ export function CardGlass({scheme,detail=false}:{scheme:Scheme;detail?:boolean})
       ...(light ? {
         bendMode:"bezel" as const, bendDepth:.12, refraction:1.45, rimShine:.83, dispersion:.18,
         rim:1.15, rimWidth:.92, bevel:.9, frostEdge:.43, borderAlpha:.79,
-        outlineColor:"#106a58", outlineAlpha:.27, outlineWidth:1.1,
+        outlineColor:palette==="mint"?"#106a58":p.focus, outlineAlpha:.27, outlineWidth:1.1,
         shadow:1.42, shadowSoftness:1.08, shadowOffset:1.14, reflection:1.03, inner:.8, caustic:.75,
       } : {
         refraction:1.03, rim:1.05, rimWidth:1, bevel:1, frostEdge:.75, borderAlpha:.26,
@@ -83,6 +86,6 @@ export function CardGlass({scheme,detail=false}:{scheme:Scheme;detail?:boolean})
 export default function DetailGlass() {
   const view = useAppearance();
   return <div className="detail-optic" aria-hidden="true" data-glass-host="">
-    {view.enabled && <CardGlass scheme={view.scheme} detail />}
+    {view.enabled && <CardGlass scheme={view.scheme} palette={view.palette} detail />}
   </div>;
 }

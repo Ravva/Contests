@@ -15,3 +15,14 @@ for (const [file, hash] of Object.entries(pinned)) {
   assert.equal(createHash("sha256").update(contents).digest("hex"), hash, file);
 }
 console.log("Liquid Glass UI: 6/6 files match the pinned registry snapshots.");
+
+// Original local showcase controls from bilalgursen/liquid-glass @ f5ca178e.
+const controls = {
+  "glass-button.tsx": "0d54e0b64d1592c38bad8e8f00254e37d3df82fb99ec846149068fcff24d31ad",
+  "glass-card.tsx": "83cd1eb12d5e887bcd04331e3adc87a2d1ad0526c87276af31f4fa17269a3259",
+};
+for (const [file, hash] of Object.entries(controls)) {
+  const contents = await readFile(new URL("../design-vendor/liquid-glass/" + file, import.meta.url));
+  assert.equal(createHash("sha256").update(contents).digest("hex"), hash, file);
+}
+console.log("Liquid Glass UI: 2/2 local comparison controls match the official sources.");

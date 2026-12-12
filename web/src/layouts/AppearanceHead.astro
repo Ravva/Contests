@@ -1,0 +1,43 @@
+---
+import {keys, materials, palettes, type Paint} from "../design-system/tokens";
+import {ribbonLayer} from "../design-system/ribbons";
+
+// Only these build-time values reach CSS, never a URL, a stored string or catalogue text.
+const declarations = (p:Paint) => Object.entries(p).map(([name,value]) => `--palette-${name}:${value};`).join("");
+const colors = keys.map(key => (["light","dark"] as const).map(scheme =>
+  `:root[data-palette="${key}"][data-theme="${scheme}"]{${declarations(palettes[key][scheme])}color-scheme:${scheme};}`
+).join("")).join("");
+// The WebGL snapshotter reads the original SVG, not background-blend-mode.
+// Recolour the same local geometry once per palette for CSS and for the lens.
+const artwork = keys.filter(key=>key!=="mint").map(key=>
+  `:root[data-palette="${key}"]{--art-ribbons:url("${ribbonLayer(key)}")}`
+).join("");
+const css = `:root{--card-blur:${materials.card.blur}px;--card-radius:${materials.card.radius}px;--filter-blur:${materials.filter.blur}px;}${colors}${artwork}`;
+---
+<meta name="color-scheme" content="dark light" />
+<style is:inline set:html={css} />
+<script is:inline define:vars={{paletteKeys:keys}}>
+  // Plain HTML already has the default. Resolve saved overrides before the first paint.
+  (() => {
+    const root = document.documentElement;
+    const lab = root.hasAttribute("data-lab");
+    const restore = () => {
+      const params = lab ? new URLSearchParams(location.search) : null;
+      let theme = params?.get("theme");
+      let palette = params?.get("palette");
+      try {
+        theme ||= localStorage.getItem("contests-theme");
+        palette ||= localStorage.getItem("contests-palette");
+      } catch { /* Storage is optional. */ }
+      root.dataset.theme = theme === "light" ? "light" : "dark";
+      root.dataset.palette = paletteKeys.includes(palette) ? palette : "mint";
+      dispatchEvent(new Event("contests-theme"));
+    };
+    restore();
+    if (lab) return; // Local comparison overrides are isolated from catalogue settings.
+    addEventListener("pageshow", e => { if (e.persisted) restore(); });
+    addEventListener("storage", e => {
+      if (!e.key || e.key === "contests-theme" || e.key === "contests-palette") restore();
+    });
+  })();
+</script>

@@ -1,18 +1,24 @@
 ---
 import "@fontsource-variable/manrope";
+import "../styles/main.css";
 import "./system.css";
 import DesignSystem from "./DesignSystem";
+import AppearanceHead from "../layouts/AppearanceHead.astro";
 ---
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-lab="" data-theme="dark" data-palette="mint">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex,nofollow" />
     <meta name="description" content="Локальный стенд палитр, материалов и компонентов Contests." />
     <title>Дизайн-система · Contests</title>
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <AppearanceHead />
   </head>
   <body>
+    <div class="page-ambient" aria-hidden="true"></div>
+    <a class="skip" href="#compare">Перейти к сравнению</a>
     <DesignSystem client:load />
   </body>
 </html>

@@ -1,1 +1,3 @@
 web/src/components/liquid-glass/** text eol=lf
+web/design-vendor/** text eol=lf
+web/public/LICENSE-Glisse.txt text eol=lf

@@ -1,6 +1,7 @@
 ---
 import Page from "../../layouts/Page.astro";
 import DetailGlass from "../../components/CardGlass";
+import {ActionLink} from "../../components/ActionButton";
 import { catalogFor, contestPath, formatDay, realData, safeURL, summary } from "../../catalog";
 
 // Only the offline demo, preview and manual static archive enumerate IDs at build time.
@@ -18,7 +19,7 @@ const uncertain = card.benefits.includes("unknown");
 ---
 <Page title={contest.title} description={contest.title + ". Условия участия, направления, сроки и первоисточники."} canonicalPath={contestPath(contest)}>
   <nav class="crumbs" aria-label="Навигация по каталогу">
-    <a href="/"><span aria-hidden="true">←</span> Все конкурсы</a>
+    <ActionLink client:load href="/" label="Все конкурсы" secondary/>
   </nav>
   <article class:list={["detail", {"live-detail":realData}]}>
     <header class="detail-header">
@@ -27,7 +28,7 @@ const uncertain = card.benefits.includes("unknown");
         <div class="subject"><span>{realData ? contest.level : card.profile[0]}</span><span>{card.gradeLabel}</span></div>
         <h1>{contest.title}</h1>
         <p class="brief">{realData ? contest.organizer : contest.regulations}</p>
-        {site && <a class="cta" href={site} target="_blank" rel="noopener noreferrer">Сайт организатора <span aria-hidden="true">↗</span></a>}
+        {site && <ActionLink client:load href={site} label="Сайт организатора" external/>}
         {!realData && <p class="detail-note">Учебный пример. Конкурс и все условия вымышлены.</p>}
       </div>
       {realData ? <img class="detail-geometry" src="/geometry.svg" width="360" height="180" alt=""/> :

@@ -20,6 +20,7 @@ for (const mobile of [false,true]) for (const scheme of ["light","dark"] as cons
   test("sources presentation, links and accessibility: "+mode,async ({page})=>{
     await page.setViewportSize(mobile?{width:360,height:800}:{width:1440,height:960});
     await page.emulateMedia({colorScheme:scheme});
+    await page.addInitScript(choice=>localStorage.setItem("contests-theme",choice),scheme);
     const capture = async (label:string) => {
       await page.evaluate(()=>document.fonts.ready);
       expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);

@@ -1,11 +1,12 @@
 ---
 import Page from "../layouts/Page.astro";
+import {ActionLink} from "../components/ActionButton";
 Astro.response.status = 404;
 ---
 <Page title="Страница не найдена" description="По этому адресу нет конкурса." noindex>
   <section class="intro not-found">
     <h1>Страница не найдена</h1>
     <p>Возможно, в ссылке опечатка.</p>
-    <a class="cta" href="/">Вернуться в каталог</a>
+    <ActionLink client:load href="/" label="Вернуться в каталог"/>
   </section>
 </Page>

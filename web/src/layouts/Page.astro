@@ -1,7 +1,8 @@
 ---
 import "@fontsource-variable/manrope";
 import { catalogFor, live, production, realData } from "../catalog";
-import { palettes, materials, type Paint } from "../design-system/tokens";
+import AppearanceHead from "./AppearanceHead.astro";
+import AppearanceControls from "../components/AppearanceControls";
 import "../styles/main.css";
 import "../styles/transitions.css";
 
@@ -12,18 +13,9 @@ const catalog = noindex ? undefined : catalogFor(Astro.locals);
 const snapshot = live ? undefined : catalog?.snapshot;
 const inContest = Astro.url.pathname.startsWith("/contests/");
 const stale = snapshot && realData && Date.now() >= Date.parse(snapshot.staleAfter);
-// Only the approved semantic palette goes into published HTML, never URL or catalogue input.
-const paint = (p: Paint) => Object.entries(p).map(([name,value]) => `--mint-${name}:${value};`).join("");
-const themeCSS = `
-  :root{ ${paint(palettes.mint.light)} color-scheme:light;
-    --card-blur:${materials.card.blur}px; --card-radius:${materials.card.radius}px;
-    --filter-blur:${materials.filter.blur}px; }
-  :root[data-theme=dark]{ ${paint(palettes.mint.dark)} color-scheme:dark; }
-  @media(prefers-color-scheme:dark){:root:not([data-theme]){ ${paint(palettes.mint.dark)} color-scheme:dark; }}
-`;
 ---
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-theme="dark" data-palette="mint">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -32,45 +24,7 @@ const themeCSS = `
     {snapshot && <meta name="contests-run-id" content={snapshot.runId} />}
     {snapshot && realData && <meta name="contests-snapshot-time" content={snapshot.generatedAt} />}
     {canonical ? <link rel="canonical" href={canonical} /> : <meta name="robots" content="noindex,nofollow" />}
-    <meta name="color-scheme" content="light dark" />
-    <style is:inline set:html={themeCSS} />
-    <script is:inline>
-      // Resolve before first paint. Without storage the current visit still has a working switch.
-      (() => {
-        const key = "contests-theme";
-        const root = document.documentElement;
-        const system = matchMedia("(prefers-color-scheme: dark)");
-        let preference;
-        const read = () => {
-          try { preference = localStorage.getItem(key); } catch { /* private browsing */ }
-        };
-        const apply = () => {
-          const theme = preference === "dark" || preference === "light"
-            ? preference : system.matches ? "dark" : "light";
-          const changed = theme !== root.dataset.theme;
-          root.dataset.theme = theme;
-          const button = document.querySelector("[data-toggle-theme]");
-          if (button) {
-            button.title = theme === "dark" ? "Включить светлую тему" : "Включить тёмную тему";
-            button.setAttribute("aria-label", button.title);
-          }
-          if (changed) dispatchEvent(new Event("contests-theme"));
-        };
-        read();
-        apply();
-        document.addEventListener("DOMContentLoaded", () => {
-          apply();
-          document.querySelector("[data-toggle-theme]")?.addEventListener("click", () => {
-            preference = root.dataset.theme === "dark" ? "light" : "dark";
-            try { localStorage.setItem(key, preference); } catch { /* private browsing */ }
-            apply();
-          });
-        });
-        system.addEventListener("change", apply);
-        addEventListener("pageshow", e => { if (e.persisted) { read(); apply(); } });
-        addEventListener("storage", e => { if (e.key === key || e.key === null) { read(); apply(); } });
-      })();
-    </script>
+    <AppearanceHead />
     <script is:inline>
       // Register before the first rendering opportunity, including history restores.
       // Native navigation, scroll restoration and link activation stay with the browser.
@@ -134,15 +88,7 @@ const themeCSS = `
             </svg>
             <span>Источники</span>
           </a>
-          <button type="button" class="theme-switch" aria-label="Включить тёмную тему" title="Включить тёмную тему" data-toggle-theme>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="4"/>
-                <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>
-              </svg>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 13A9.2 9.2 0 0 1 11 3a9 9 0 1 0 10 10Z"/>
-              </svg>
-          </button>
+          <AppearanceControls client:load/>
         </nav>
       </div>
     </header>

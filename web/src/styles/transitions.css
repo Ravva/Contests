@@ -13,7 +13,7 @@
       animation-timing-function:cubic-bezier(.22,.7,.25,1);
       border-radius:var(--card-radius);
       overflow:clip;
-      background:var(--mint-sky);
+      background:var(--palette-sky);
       box-shadow:0 12px 30px #062e2426, 0 0 0 1px #0e59472b;
     }
     ::view-transition-old(contest-card), ::view-transition-new(contest-card) {

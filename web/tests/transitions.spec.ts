@@ -60,6 +60,7 @@ for (const mobile of [false,true]) test("shared card and mint tab "+(mobile?"mob
   await observe(page);
   await page.setViewportSize(mobile?{width:360,height:800}:{width:1440,height:960});
   await page.emulateMedia({reducedMotion:"no-preference",colorScheme:mobile?"dark":"light"});
+  if (!mobile) await page.addInitScript(()=>localStorage.setItem("contests-theme","light"));
   await page.goto("/");
   await expect(page.locator("section[data-hydrated=true]")).toBeVisible();
   const supported=await page.evaluate(()=>"CSSViewTransitionRule" in window && "navigation" in window);
