@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useState, useRef, type MouseEvent } from "react";
 import type { Card } from "../catalog";
 import { GlassInput } from "./liquid-glass/glass-input";
-import { StaticGlassSelect } from "./StaticGlassSelect";
+import { GlassSelect } from "./liquid-glass/glass-select";
 import { CardGlass, useAppearance, useCardBudget } from "./CardGlass";
 import { ActionButton } from "./ActionButton";
 import { materials, palettes, type Palette, type Scheme } from "../design-system/tokens";
@@ -193,22 +193,22 @@ export default function Catalog({cards, demo, initialFilters}: CatalogProps) {
           <label htmlFor="search">Поиск</label>
           <GlassInput
             id="search" type="text" inputMode="search" maxLength={100}
-            tint={materials.filter.tint[scheme]} blur={materials.filter.blur} optics={optics} shake={false}
+            tint={materials.filter.tint[scheme]} blur={materials.filter.blur} optics={optics}
             size="lg" placeholder="Название, направление" autoComplete="off"
             start={searchIcon} clearLabel="Очистить поиск" className="w-full"
             value={filters.q} onValueChange={(q) => update({ q })}
           />
         </div>
-        <StaticGlassSelect className="select-field grade-select" label="Класс" options={grades}
+        <GlassSelect tempo="quick" className="select-field grade-select" label="Класс" options={grades}
           value={filters.grade} onValueChange={(grade) => update({ grade: grade ?? "all" })} />
-        <StaticGlassSelect className="select-field" label="Льгота" options={benefits}
+        <GlassSelect tempo="quick" className="select-field" label="Льгота" options={benefits}
           value={filters.benefit} onValueChange={(benefit) => update({ benefit: benefit ?? "all" })} />
-        <StaticGlassSelect className="select-field uni-select" label="Вуз" options={universities}
+        <GlassSelect tempo="quick" className="select-field uni-select" label="Вуз" options={universities}
           value={filters.university} onValueChange={(university) => update({ university: university ?? "all" })} />
         <div className="search-field profile-field">
           <label htmlFor="profile">Профиль</label>
           <GlassInput id="profile" maxLength={100} size="lg" placeholder="Например, физика"
-            tint={materials.filter.tint[scheme]} blur={materials.filter.blur} optics={optics} shake={false}
+            tint={materials.filter.tint[scheme]} blur={materials.filter.blur} optics={optics}
             clearLabel="Очистить профиль" className="w-full"
             value={filters.profile} onValueChange={(profile)=>update({profile})} />
         </div>
@@ -216,7 +216,7 @@ export default function Catalog({cards, demo, initialFilters}: CatalogProps) {
       <div className="results-bar">
         <p role="status" aria-live="polite" aria-atomic="true">{found(visible.length)}</p>
         {changed && !!visible.length && resetAction}
-        {!demo && <StaticGlassSelect key={appearance} className="sorting" label="Сортировка"
+        {!demo && <GlassSelect tempo="quick" key={appearance} className="sorting" label="Сортировка"
           options={sorting} value={filters.sort} onValueChange={sort=>update({sort:sort ?? "rank"})}/>}
       </div>
       {visible.length ? (

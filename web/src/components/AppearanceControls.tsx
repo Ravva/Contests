@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState, type KeyboardEvent} from "react";
 import {keys, palettes, type Palette, type Scheme} from "../design-system/tokens";
-import {StaticGlisseButton} from "./StaticGlisseButton";
+import {Button} from "glisse";
 import {useAppearance} from "./CardGlass";
 
 type Change = {palette?:Palette; scheme?:Scheme};
@@ -35,7 +35,7 @@ function save({palette,scheme}:Change) {
 }
 
 export default function AppearanceControls({onChange=save}:Props) {
-  const {scheme,palette,ready} = useAppearance();
+  const {scheme,palette,enabled,ready} = useAppearance();
   const [open,setOpen] = useState(false);
   const group = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLUListElement>(null);
@@ -79,11 +79,11 @@ export default function AppearanceControls({onChange=save}:Props) {
     }
     e.preventDefault();
   }
-  return <div className="appearance-actions" data-ready={ready} data-glisse-refraction="off">
+  return <div className="appearance-actions" data-ready={ready} data-glisse-refraction={enabled?undefined:"off"}>
     <div className="palette-control" ref={group} onBlur={e=>{
       if (!e.currentTarget.contains(e.relatedTarget as Node|null)) setOpen(false);
     }}>
-      <StaticGlisseButton className="palette-switch" icon={paletteIcon} size="lg" type="button"
+      <Button className="palette-switch" icon={paletteIcon} size="lg" type="button"
         title={"Цветовая палитра: "+palettes[palette].title} aria-label="Цветовая палитра"
         aria-haspopup="menu" aria-expanded={open} aria-controls={open?"palette-menu":undefined}
         onClick={()=>setOpen(!open)}
@@ -106,7 +106,7 @@ export default function AppearanceControls({onChange=save}:Props) {
         })}
       </ul>}
     </div>
-    <StaticGlisseButton className="theme-switch" type="button" size="lg" icon={scheme==="dark"?sun:moon} data-toggle-theme=""
+    <Button className="theme-switch" type="button" size="lg" icon={scheme==="dark"?sun:moon} data-toggle-theme=""
       aria-label={label} title={label} onClick={()=>onChange({scheme:scheme==="light"?"dark":"light"})}/>
   </div>;
 }

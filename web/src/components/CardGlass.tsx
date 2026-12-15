@@ -63,11 +63,10 @@ export function useCardBudget(grid: RefObject<HTMLDivElement | null>, ids:string
   return active;
 }
 
-// The same first child, material, rim and hover endpoint as the original GlassButton.
-// No parallel shading overrides. Only the card host's CSS radius and tint differ.
+// Use the original Button's shader and local hover spring. Only the contour
+// reacts: the card's text, neighbors and link hit area never move.
 export function CardGlass({scheme,palette,interactive=true}:{scheme:Scheme;palette:Palette;interactive?:boolean}) {
-  return <GlassLayer key={palette+scheme} material="tinted" swell={interactive} pull={false}
-    restHeight={interactive ? undefined : 48}/>;
+  return <GlassLayer key={palette+scheme} material="tinted" swell={interactive} pull={false} fixedHost/>;
 }
 
 // Only the overlay hydrates on a detail page; the complete article is static HTML.

@@ -14,7 +14,7 @@ const inContest = Astro.url.pathname.startsWith("/contests/");
 const stale = snapshot && realData && Date.now() >= Date.parse(snapshot.staleAfter);
 ---
 <!doctype html>
-<html lang="ru" data-theme="dark" data-palette="mint" data-glass-motion="off">
+<html lang="ru" data-theme="dark" data-palette="mint">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

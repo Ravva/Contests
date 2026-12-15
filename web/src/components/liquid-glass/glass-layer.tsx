@@ -206,6 +206,8 @@ export type GlassLayerProps = {
    * height it has at rest.
    */
   restHeight?: number
+  /** Contests card: use the same local hover spring without scaling the host or merging neighbors. */
+  fixedHost?: boolean
   /** Fine-tuning: tint colour, a rim line, frost mix, bend, light and shadow (see GlassOptics). */
   optics?: GlassOptics
 }
@@ -522,6 +524,7 @@ export function GlassLayer({
   pulseHold,
   pull = true,
   restHeight,
+  fixedHost = false,
   optics,
 }: GlassLayerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -564,8 +567,6 @@ export function GlassLayer({
     if (!canvas || !host || !ctx || !engine) return
 
     const clear = material === 'clear'
-    const stationary = document.documentElement.dataset.glassMotion === 'off'
-    const allowHover = matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)')
     let w = 0
     let h = 0
     let hasDroplet = false
@@ -694,15 +695,14 @@ export function GlassLayer({
       visible: false,
       // What this glass is, for the light of a press (see GLOW in engine.ts): one that swells is a
       // button and takes the flash of a press; one that holds still (a card) is a surface.
-      button: swell && !stationary,
-      choices: stationary ? false : undefined,
+      button: swell && !fixedHost,
+      choices: fixedHost ? false : undefined,
       // A button is pulled after the pointer that holds it (PULL); glass that holds still (a card) is not.
-      pull: pull && swell && !stationary,
+      pull: pull && swell && !fixedHost,
       grow: 1,
       step: (dt, still) => {
         if (still) {
-          press.x = press.v = growX.v = growY.v = 0
-          growX.x = growY.x = stationary && swell && allowHover.matches && hovered ? 1 : 0
+          press.x = growX.x = growY.x = press.v = growX.v = growY.v = 0
           drop.x = hasDroplet && dropletRef.current === 'apart' ? 1 : 0
           drop.v = 0
           for (const b of budSprings) {
@@ -728,7 +728,10 @@ export function GlassLayer({
         // A pulse swells the glass as a press does, on top of the hover.
         // (A pointer that holds the glass to pull it keeps it pressed outside it too.)
         const down = pressed || (swell && view.held === true) || greeting
-        const target = down ? Math.min(PRESS_SCALE, maxScale()) : hov ? Math.min(HOVER_SCALE, maxScale()) : 1
+        // A button lets its text follow the same spring; a full card keeps its
+        // text and hit area still while the shared optical contour swells.
+        const target = fixedHost ? 1 : down ? Math.min(PRESS_SCALE, maxScale()) : hov ? Math.min(HOVER_SCALE, maxScale()) : 1
+        const beforePress = press.x, beforeX = growX.x, beforeY = growY.x, beforeTint = colorT
         const a = stepSpring(press, down ? 1 : 0, SPRINGS.press, dt)
         const b = stepSpring(growX, hov, SPRINGS.hoverX, dt)
         const c = stepSpring(growY, hov, SPRINGS.hoverY, dt)
@@ -754,7 +757,11 @@ export function GlassLayer({
         view.grow = scale.x
         const fading = 1 - colorT > 0.004
         colorT = fading ? colorT + (1 - colorT) * Math.min(1, dt * 14) : 1
-        return a || b || c || d || e || greeting || nodding || nodDue || bend > 0 || fading || (clear && live && view.visible)
+        const moving = a || b || c || d || e || greeting || nodding || nodDue || bend > 0 || fading || (clear && live && view.visible)
+        // The last spring/tint step changes the pixels too, although the timer stops.
+        // Paint that one settled state instead of leaving a residual hover tint.
+        if (!moving && (press.x !== beforePress || growX.x !== beforeX || growY.x !== beforeY || colorT !== beforeTint)) view.dirty = true
+        return moving
       },
       lens: (refresh) => {
         if (refresh) {
@@ -834,7 +841,7 @@ export function GlassLayer({
             unpaintable = cannot || (fill[3] < 0.02 && !nextBorder)
             const now = sampled ? mixRgb(color[0], color[1], colorT) : next
             const nowBorder = sampled && border ? mixRgb(border[0], border[1], colorT) : (nextBorder ?? next)
-            const changed = !stationary && sampled && (now.some((v, i) => Math.abs(v - next[i]) > 0.004) || !!border !== !!nextBorder)
+            const changed = sampled && (now.some((v, i) => Math.abs(v - next[i]) > 0.004) || !!border !== !!nextBorder)
             color = [now, next]
             border = nextBorder ? [nowBorder, nextBorder] : null
             colorT = changed ? 0 : 1
@@ -854,8 +861,7 @@ export function GlassLayer({
         const p = clamp(press.x, -0.12, 1.15)
         const s = Math.max(0.5, scale.x)
         const k = lerp(1, Math.min(PRESS_SCALE, maxScale()), p) / s
-        // In the static app only the optical contour swells; the linked region and text do not move.
-        const grow = ((stationary ? Math.min(h, 48) : h) * HOVER_GROW) / s
+        const grow = ((fixedHost ? Math.min(h, 48) : h) * HOVER_GROW) / s
         const row = buds.length > 0
         const t = hasDroplet ? clamp(drop.x, 0, row ? 1.2 : 1.06) : 0
         const pull = row ? budPull * t : h * (1 + DROPLET_GAP) * t
@@ -866,7 +872,7 @@ export function GlassLayer({
         const sideways = Math.sign(budSide)
         // The glass is shaded for this height: its own, or the one it has at rest (`restHeight`).
         // Shade a tall surface with the exact bevel profile of a 48px Button, not a wider card bevel.
-        const sh = Math.max(1, tuneRef.current.restHeight ?? (stationary && swell ? Math.min(h, 48) : h))
+        const sh = Math.max(1, tuneRef.current.restHeight ?? (fixedHost ? Math.min(h, 48) : h))
         const hy = (h / 2) * k + grow * growY.x
         // Swollen, the droplet's end sits a little off the body's. It joins it as the two
         // become one, or the end would jump when the droplet goes (the spring's last
@@ -1003,8 +1009,8 @@ export function GlassLayer({
           outline: clear && outline ? { ...outline, width: Math.max(0, o?.outlineWidth ?? 1) } : undefined,
           surface,
           edgeClear: 0.2,
-          cursorLight: !stationary && (o?.cursorLight ?? true),
-          pointerLight: !stationary,
+          cursorLight: o?.cursorLight ?? !fixedHost,
+          pointerLight: !fixedHost,
           // What the rim of clear glass mirrors: the page around it. Tinted glass mirrors nothing.
           reflection: !clear ? undefined : {
             height: sh,
@@ -1239,12 +1245,11 @@ export function GlassLayer({
     })
     const unlit = () => lightOf.delete(host)
     const onDown = () => {
-      if (stationary || !swell || isDisabled()) return
+      if (fixedHost || !swell || isDisabled()) return
       pressed = true
       engine.wake()
     }
     const onUp = () => {
-      if (stationary) return
       pressed = false
       engine.wake()
     }
@@ -1260,12 +1265,11 @@ export function GlassLayer({
     }
     const target: HTMLElement = (trigger ? host.closest<HTMLElement>(trigger) : null) ?? host
     if (target !== host) view.pressArea = target
-    if (!stationary) {
+    if (!fixedHost) {
       target.addEventListener('pointerdown', onDown)
       target.addEventListener('pointerup', onUp)
       target.addEventListener('pointercancel', onUp)
     }
-    hovered = stationary && swell && allowHover.matches && target.matches(':hover') && !isDisabled()
     target.addEventListener('pointerenter', onEnter)
     target.addEventListener('pointerleave', onLeave)
     const io = new IntersectionObserver(([entry]) => {
@@ -1331,7 +1335,7 @@ export function GlassLayer({
       nodRef.current = null
       unlit()
     }
-  }, [material, backdrop, live, roomX, roomY, fixedWidth, except, trigger, disabled, swell, pull])
+  }, [material, backdrop, live, roomX, roomY, fixedWidth, except, trigger, disabled, swell, pull, fixedHost])
 
   return (
     <>

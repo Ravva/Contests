@@ -93,24 +93,12 @@ h1 { font-size: clamp(2.08rem, 5vw, 3.32rem); line-height: 1.08; }
 }
 [data-glass-popup] { font-family: inherit; }
 [data-glass-popup] [role=option] { font-size: 14px; }
-/* UI SDK positions this static, independently frosted sheet; no morph or
-   translucent exit state. Keyboard highlight still uses the selected palette. */
-.select-sheet {
-  min-width:var(--anchor-width);
-  max-width:min(420px,calc(100vw - 24px));
-  border-radius:24px;
-  border:1px solid var(--rim);
-  color:var(--text);
-  background:color-mix(in srgb,var(--surface) 93%,transparent);
-  box-shadow:inset 0 1px 3px var(--rim), 0 12px 30px rgb(0 0 0 / .19);
-  backdrop-filter:blur(19px) saturate(125%);
-}
-.select-sheet[data-ending-style] { display:none; }
-.select-sheet [role=option][data-highlighted] { background:var(--tint); }
-.select-sheet [role=option][data-selected] { box-shadow:inset 0 0 0 1px var(--line); }
+/* A GlassSelect popup animates within the component; the page stays put. */
+[data-glass-popup] [role=option][data-highlighted] { background:var(--tint); }
 @media (forced-colors:active) {
-  .select-sheet { background:Canvas; color:CanvasText; border-color:CanvasText; }
-  .select-sheet [role=option][data-highlighted], .select-sheet [role=option][data-selected] { outline:1px solid Highlight; outline-offset:-2px; }
+  [data-glass-popup] [role=option][data-highlighted], [data-glass-popup] [role=option][data-selected] {
+    outline:1px solid Highlight; outline-offset:-2px;
+  }
 }
 :is(.grade-select,.uni-select,.sorting) + [data-glass-popup] {
   /* The anchor SDK registers --available-height as non-inheriting on the popup. */
@@ -218,13 +206,11 @@ h2 { font-size: clamp(1.7rem, 3.15vw, 2.42rem); line-height: 1.17; }
   .card-facts { gap: 14px; }
   .card-facts div + div { padding-left: 14px; }
 }
-/* Hard-off policy includes the static vendor markup and pseudo-elements.
-   It is intentional even if the viewer prefers animation at OS level. */
-html[data-glass-motion=off], html[data-glass-motion=off] *,
-html[data-glass-motion=off] *::before, html[data-glass-motion=off] *::after {
-  animation:none !important;
-  transition:none !important;
-  scroll-behavior:auto !important;
+/* Navigation is native and always immediate. Only glass components opt in to motion. */
+html { scroll-behavior:auto; }
+@media (prefers-reduced-motion:reduce),(forced-colors:active) {
+  *, *::before, *::after { animation:none !important; transition:none !important; }
+  .appearance-actions .lg-button, .pair-buttons .lg-button { transform:none !important; translate:none !important; scale:none !important; }
 }
 
 .site-nav, .explore, .live-bottom { display: flex; align-items: center; }
@@ -322,7 +308,8 @@ html[data-glass-motion=off] *::before, html[data-glass-motion=off] *::after {
 }
 /* The actual Liquid Glass Button and card share one material and one optical
    hover. GlassLayer samples the base/border below; its shader draws the lit rim.
-   Only before paint or without WebGL2 do these same tokens draw a CSS bevel. */
+   The card's lens flexes, not its text or outer element. CSS alone provides a
+   matching fallback before paint or without WebGL2. */
 .button-glass {
   --glass-base:var(--accent);
   --glass-edge-light:color-mix(in srgb,white 59%,transparent);

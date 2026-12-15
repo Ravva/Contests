@@ -5,18 +5,21 @@ import assert from "node:assert/strict";
 const pinned = {
   "dom-snapshot.ts": "b3a0eadfa044915a5ce15e12cc755da16353a5ca182a461326e27b3fea2d3dad",
   "glass-input.tsx": "0916056573e6857833f7a98a24b94fec05415ce051176f62d8fb8ba129c0e561",
+  "glass-popup.tsx": "a3c67faf6c6d0a4e43bb36ddc8f62c7526afa24646bbfb2654e82247eb3988f4",
 };
 for (const [file, hash] of Object.entries(pinned)) {
   const contents = await readFile(new URL("../src/components/liquid-glass/" + file, import.meta.url));
   assert.equal(createHash("sha256").update(contents).digest("hex"), hash, file);
 }
-console.log("Liquid Glass UI: 2/2 unchanged files match the pinned registry snapshots.");
+console.log("Liquid Glass UI: 3/3 unchanged files match the pinned registry snapshots.");
 
-// A narrow local motion policy on the registry v3.4.12 renderer and layer.
-// Check both exact adapted files and the byte-identical upstream GLSL separately.
+// Small Contests integrations: invalidate on palette changes, keep the card host
+// fixed on hover, and prevent the select's next-frame keyboard focus race.
+// The original shader and the spring/morph implementations stay in place.
 const patched = {
-  "engine.ts": "b29ad528773dc0dabb9b43e4ee0d246f410506d966f34ce502ccd76a04c70acc",
-  "glass-layer.tsx": "286c13b1fed3bf9fdbefbe6dac66baf46cec4855b8987384c1468c2277c8cdbb",
+  "engine.ts": "7b67b5045fc1555db645d616d0ae5d99ba0a233f974d49004aba04241decedb4",
+  "glass-layer.tsx": "9959a8492034142f2f0b0472b205d4ebd325a1bbc6ced2f2a7da945a282b1cd1",
+  "glass-select.tsx": "34328aba7fe0975e4730a390bbb567376930a7e6ce623cccf6b75ce20f19ff07",
 };
 for (const [file, hash] of Object.entries(patched)) {
   const contents = await readFile(new URL("../src/components/liquid-glass/" + file, import.meta.url));
@@ -31,7 +34,7 @@ const glsl = ["VERTEX", "MIX", "FRAGMENT"].map(name => {
   return engine.slice(at, close + 1);
 }).join("\n");
 assert.equal(createHash("sha256").update(glsl).digest("hex"), "23932ecbdaf8aa4bc8158fe3ed271be40d3d88b4064c83d6864f63d34dce12b9");
-console.log("Contests: 2/2 static adapters pinned, original Liquid Glass GLSL unchanged.");
+console.log("Contests: 3/3 local adaptations pinned, original Liquid Glass GLSL unchanged.");
 
 // Original local showcase controls from bilalgursen/liquid-glass @ f5ca178e.
 const controls = {
