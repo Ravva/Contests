@@ -4,7 +4,6 @@ import { catalogFor, live, production, realData } from "../catalog";
 import AppearanceHead from "./AppearanceHead.astro";
 import AppearanceControls from "../components/AppearanceControls";
 import "../styles/main.css";
-import "../styles/transitions.css";
 
 interface Props { title: string; description: string; noindex?: boolean; canonicalPath?: string; }
 const { title, description, noindex = false, canonicalPath = "/" } = Astro.props;
@@ -15,7 +14,7 @@ const inContest = Astro.url.pathname.startsWith("/contests/");
 const stale = snapshot && realData && Date.now() >= Date.parse(snapshot.staleAfter);
 ---
 <!doctype html>
-<html lang="ru" data-theme="dark" data-palette="mint">
+<html lang="ru" data-theme="dark" data-palette="mint" data-glass-motion="off">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -25,7 +24,6 @@ const stale = snapshot && realData && Date.now() >= Date.parse(snapshot.staleAft
     {snapshot && realData && <meta name="contests-snapshot-time" content={snapshot.generatedAt} />}
     {canonical ? <link rel="canonical" href={canonical} /> : <meta name="robots" content="noindex,nofollow" />}
     <AppearanceHead />
-    <script>import "../design-system/sweep";</script>
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <title>{title} · Contests</title>
   </head>

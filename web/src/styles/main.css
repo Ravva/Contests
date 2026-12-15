@@ -93,8 +93,25 @@ h1 { font-size: clamp(2.08rem, 5vw, 3.32rem); line-height: 1.08; }
 }
 [data-glass-popup] { font-family: inherit; }
 [data-glass-popup] [role=option] { font-size: 14px; }
-/* The glass popover is the immediate sibling of its field. Leave the vendor's
-   overflow:auto and opening transition intact; only class, university and sort lists get this skin. */
+/* UI SDK positions this static, independently frosted sheet; no morph or
+   translucent exit state. Keyboard highlight still uses the selected palette. */
+.select-sheet {
+  min-width:var(--anchor-width);
+  max-width:min(420px,calc(100vw - 24px));
+  border-radius:24px;
+  border:1px solid var(--rim);
+  color:var(--text);
+  background:color-mix(in srgb,var(--surface) 93%,transparent);
+  box-shadow:inset 0 1px 3px var(--rim), 0 12px 30px rgb(0 0 0 / .19);
+  backdrop-filter:blur(19px) saturate(125%);
+}
+.select-sheet[data-ending-style] { display:none; }
+.select-sheet [role=option][data-highlighted] { background:var(--tint); }
+.select-sheet [role=option][data-selected] { box-shadow:inset 0 0 0 1px var(--line); }
+@media (forced-colors:active) {
+  .select-sheet { background:Canvas; color:CanvasText; border-color:CanvasText; }
+  .select-sheet [role=option][data-highlighted], .select-sheet [role=option][data-selected] { outline:1px solid Highlight; outline-offset:-2px; }
+}
 :is(.grade-select,.uni-select,.sorting) + [data-glass-popup] {
   /* The anchor SDK registers --available-height as non-inheriting on the popup. */
   --menu-available:var(--available-height,calc(50dvh - 44px));
@@ -144,7 +161,6 @@ h2 { font-size: clamp(1.7rem, 3.15vw, 2.42rem); line-height: 1.17; }
   box-shadow: inset 0 1px 1px #ffffff44, 0 3px 5px #08312912;
 }
 .cta svg { width: 19px; height: 19px; }
-.cta:hover { box-shadow:inset 0 0 0 1.5px currentColor; }
 .example-note { display: block; color: var(--subtle); font-size: 12px; font-weight: 590; margin-top: 11px; }
 .empty { padding: 48px 20px; text-align: center; }
 .empty > span { display: grid; place-items: center; width: 54px; aspect-ratio: 1; margin: 0 auto 16px; border-radius: 50%; background: var(--tint); color: var(--link); }
@@ -202,8 +218,13 @@ h2 { font-size: clamp(1.7rem, 3.15vw, 2.42rem); line-height: 1.17; }
   .card-facts { gap: 14px; }
   .card-facts div + div { padding-left: 14px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+/* Hard-off policy includes the static vendor markup and pseudo-elements.
+   It is intentional even if the viewer prefers animation at OS level. */
+html[data-glass-motion=off], html[data-glass-motion=off] *,
+html[data-glass-motion=off] *::before, html[data-glass-motion=off] *::after {
+  animation:none !important;
+  transition:none !important;
+  scroll-behavior:auto !important;
 }
 
 .site-nav, .explore, .live-bottom { display: flex; align-items: center; }
@@ -217,11 +238,10 @@ h2 { font-size: clamp(1.7rem, 3.15vw, 2.42rem); line-height: 1.17; }
   box-shadow: var(--shadow); border: 1px solid var(--line); overflow-wrap: anywhere;
 }
 .live-card { position: relative; display: flex; flex-direction: column; min-width: 0; }
-.live-card:hover { outline: 1.5px solid var(--link); outline-offset: 1px; }
 .live-card h2, .sources h2 { font-size: 23px; line-height: 1.24; letter-spacing: -.037em; }
 .live-card h2 { margin-top: 15px; }
 .live-card h2 a::after { content: ""; position: absolute; inset: 0; border-radius: var(--card-radius); }
-.live-card:focus-within { outline: 3px solid var(--focus); outline-offset: 3px; }
+.live-card:has(h2 a:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
 .live-card h2 a:focus-visible { outline: none; }
 .live-card .subject, .live-detail .subject { flex-wrap: wrap; font-size: 12.5px; gap: 8px 12px; }
 .live-card .subject span:first-child { max-width: 100%; white-space: normal; }
@@ -300,19 +320,35 @@ h2 { font-size: clamp(1.7rem, 3.15vw, 2.42rem); line-height: 1.17; }
 .live-results, .sources {
   padding:12px; gap:15px; margin-inline:-10px;
 }
-/* The tinted GlassLayer reads a solid CSS colour, never a background image.
-   The same rim remains visible in the static/no-WebGL version. */
-.live-card, .detail-optic, .sources .source-sheet, .ds-card {
-  isolation:isolate; border-radius:var(--card-radius);
-  background:color-mix(in srgb,var(--card-face) 92%,transparent);
-  border:1px solid var(--card-edge);
-  box-shadow:inset 0 1px 2px var(--card-glint),inset 0 -2px 3px #0001,var(--shadow);
-  -webkit-backdrop-filter:blur(var(--card-blur)) saturate(120%);
-  backdrop-filter:blur(var(--card-blur)) saturate(120%);
+/* The actual Liquid Glass Button and card share one material and one optical
+   hover. GlassLayer samples the base/border below; its shader draws the lit rim.
+   Only before paint or without WebGL2 do these same tokens draw a CSS bevel. */
+.button-glass {
+  --glass-base:var(--accent);
+  --glass-edge-light:color-mix(in srgb,white 59%,transparent);
+  --glass-edge-shadow:color-mix(in srgb,var(--palette-ground) 38%,transparent);
+  --glass-action-edge:color-mix(in srgb,var(--glass-base) 70%,white);
+  --glass-action-fill:var(--glass-base);
+  isolation:isolate; position:relative;
+  background:var(--glass-action-fill);
+  border:1px solid var(--glass-action-edge);
+  box-shadow:inset 1px 1px 2px var(--glass-edge-light),inset -1px -2px 3px var(--glass-edge-shadow),var(--shadow);
 }
-:is(.live-card,.detail-optic,.sources .source-sheet,.ds-card)::before {
-  content:""; position:absolute; inset:0; pointer-events:none; border-radius:inherit;
-  box-shadow:inset 1px 1px 1px var(--card-glint),inset -1px -1px 2px var(--card-edge);
+:is(.live-card,.detail-optic,.sources .source-sheet,.ds-card).button-glass {
+  --glass-base:color-mix(in srgb,var(--card-face) 92%,var(--surface));
+  border-radius:var(--card-radius);
+}
+@media (hover:hover) {
+  .button-glass:hover:not(:disabled,.detail-optic) {
+    --glass-action-fill:color-mix(in srgb,var(--glass-base) 91%,color-mix(in srgb,var(--accent) 66%,white));
+    --glass-action-edge:color-mix(in srgb,var(--glass-base) 54%,white);
+    --glass-edge-light:color-mix(in srgb,white 81%,transparent);
+  }
+  .live-card:hover { z-index:1; }
+}
+@media (forced-colors:active) {
+  .button-glass { background:Canvas; color:CanvasText; border:1px solid CanvasText; box-shadow:none; }
+  .button-glass:hover { border-color:Highlight; }
 }
 .live-card .subject, .live-card .organizer, .live-card .profile-summary, .live-facts dt,
 .live-bottom, .live-detail .detail-intro .brief, .live-detail .subject {
@@ -320,7 +356,6 @@ h2 { font-size: clamp(1.7rem, 3.15vw, 2.42rem); line-height: 1.17; }
 }
 .live-card .subject span:first-child { line-height:1.45; }
 .live-card .live-facts div:first-child dd { color:var(--text); }
-.live-card:is(:hover,:focus-within) .explore { outline:1.5px solid currentColor; outline-offset:-1.5px; }
 .live-bottom { display:grid; border-top-color:color-mix(in srgb,var(--text) 17%,transparent); gap:14px; }
 .live-card { padding-bottom:22px; }
 .live-card > .organizer:last-of-type, .live-card .profile-summary { margin-bottom:20px; }
@@ -544,10 +579,7 @@ body { isolation:isolate; display:flow-root; }
 }
 .action-glass.reset { font-size:14px; padding-inline:17px; }
 .empty .action-glass { margin-top:19px; }
-.explore.action-glass {
-  pointer-events:none; height:auto; font-weight:780;
-  box-shadow:inset 0 1px 2px #fff9,inset 0 -2px 3px color-mix(in srgb,var(--text) 12%,transparent);
-}
+.explore.action-glass { pointer-events:none; height:auto; font-weight:780; }
 .crumbs .back-action { display:inline-flex; padding-inline:17px; }
 .crumbs .back-action > span { font-size:19px; }
 .appearance-actions { display:flex; align-items:center; gap:7px; margin-left:8px; }
@@ -604,9 +636,6 @@ body { isolation:isolate; display:flow-root; }
   .palette-menu li[aria-checked=true] { border:1px solid Highlight; }
   .action-glass:focus-visible, .appearance-actions .lg-button:focus-visible, .palette-menu li:focus-visible { outline-color:Highlight; }
   .palette-sample { display:none; }
-}
-@media (prefers-reduced-motion:reduce),(forced-colors:active) {
-  .appearance-actions .lg-button { transform:none!important; scale:none!important; transition:none!important; animation:none!important; }
 }
 
 /* The mint scene is the original artwork. For the other palettes keep its

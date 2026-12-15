@@ -2098,6 +2098,8 @@ function createEngine(): GlassEngine | null {
   const shown = new WeakMap<GlassView, { sent: number[]; box: string }>()
 
   const views = new Set<GlassView>()
+  // Contests uses the same optical shader with no driver, springs or cross-fades.
+  const motion = document.documentElement.dataset.glassMotion !== 'off'
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
   let dead = false
 
@@ -2219,7 +2221,7 @@ function createEngine(): GlassEngine | null {
    */
   const flash = (v: GlassView, x?: number, y?: number, choice?: HTMLElement, on?: HTMLElement, halo = false, brief = false) => {
     const host = hostOf(v)
-    if (!host) return null
+    if (!motion || !host) return null
     let f = flashes.get(v)
     if (!f) flashes.set(v, (f = { glow: { x: 0, v: 0 }, spread: { x: 0, v: 0 }, x: 0, y: 0, hold: 0, level: 0, small: 0, height: 0, by: -1, key: false, choice: false, halo: false, brief: false }))
     const r = host.getBoundingClientRect()
@@ -2749,7 +2751,7 @@ function createEngine(): GlassEngine | null {
       if (!a) {
         // What mixes two pictures is made with the first picture, as the glass comes in, and
         // not on the frame a neighbour first changes colour.
-        if (MIRROR.fade > 0) mixerOf()
+        if (motion && MIRROR.fade > 0) mixerOf()
         mirrored.set(
           v,
           (a = {
@@ -2815,7 +2817,7 @@ function createEngine(): GlassEngine | null {
         // goes on from what it shows on this frame. `live` glass takes one picture after another,
         // and goes from each to the next at an even pace, in the time between two.
         if (a.since && now - a.since >= a.over) settle(a)
-        const over = Math.max(0, f.live ? Math.min(MIRROR.fade, AROUND_EVERY) : MIRROR.fade)
+        const over = motion ? Math.max(0, f.live ? Math.min(MIRROR.fade, AROUND_EVERY) : MIRROR.fade) : 0
         const same = a.pic.tex !== null && a.w === aw && a.h === ah && a.reach === reach
         const glanced = over > 0 ? glanceOf(around.canvas) : null
         if (same && glanced && a.glance && unlike(glanced, a.glance) && mixerOf()) {
@@ -3109,7 +3111,7 @@ function createEngine(): GlassEngine | null {
     if (dead) return
     const dt = last ? Math.min((now - last) / 1000, 1 / 30) : 1 / 60
     last = now
-    const still = reduced.matches
+    const still = !motion || reduced.matches
     const target = pointer.active && !still ? 1 : 0
     const before = pointer.mix
     pointer.mix += (target - pointer.mix) * Math.min(1, dt * 6)
@@ -3119,10 +3121,10 @@ function createEngine(): GlassEngine | null {
     let running = pointer.mix !== target
     busy = ranLast || running
     // Motion from outside the engine first: the glass it moves is measured and drawn after it, on this frame.
-    if (stepDrivers(dt)) running = busy = true
+    if (motion && stepDrivers(dt)) running = busy = true
     // Buttons melt into each other (COHESION): they are drawn after the rest, once every one has
     // been measured, so each melts into the others as they are on this frame.
-    const melting = COHESION.on
+    const melting = motion && COHESION.on
     if (!melting && nears.size) {
       for (const v of nears.keys()) {
         v.near = undefined
@@ -3281,7 +3283,7 @@ function createEngine(): GlassEngine | null {
   window.addEventListener(
     'pointermove',
     (e) => {
-      if (e.pointerType !== 'mouse') return
+      if (!motion || e.pointerType !== 'mouse') return
       pointer.x = e.clientX
       pointer.y = e.clientY
       pointer.active = true
@@ -3291,6 +3293,7 @@ function createEngine(): GlassEngine | null {
     { passive: true },
   )
   document.documentElement.addEventListener('pointerleave', () => {
+    if (!motion) return
     pointer.active = false
     pointer.moved = true
     wake()
@@ -3300,7 +3303,7 @@ function createEngine(): GlassEngine | null {
   window.addEventListener(
     'pointerdown',
     (e) => {
-      if (!PULL.on || e.button !== 0 || reduced.matches || !(e.target instanceof Node) || HANDED_ON.has(e)) return
+      if (!motion || !PULL.on || e.button !== 0 || reduced.matches || !(e.target instanceof Node) || HANDED_ON.has(e)) return
       let held: GlassView | null = null
       let heldHost: HTMLElement | null = null
       for (const v of views) {
@@ -3358,7 +3361,7 @@ function createEngine(): GlassEngine | null {
     'pointermove',
     (e) => {
       // Only the held pointer counts (a lens may come under it): one that moves over the page without pressing asks for nothing.
-      if (!LIGHT.on || e.pointerId !== beam.id) return
+      if (!motion || !LIGHT.on || e.pointerId !== beam.id) return
       beam.x = e.clientX
       beam.y = e.clientY
       beam.over = e.target
@@ -3369,7 +3372,7 @@ function createEngine(): GlassEngine | null {
   window.addEventListener(
     'pointerdown',
     (e) => {
-      if (!LIGHT.on || e.button !== 0 || HANDED_ON.has(e)) return
+      if (!motion || !LIGHT.on || e.button !== 0 || HANDED_ON.has(e)) return
       beam.x = e.clientX
       beam.y = e.clientY
       beam.over = e.target
@@ -3391,7 +3394,7 @@ function createEngine(): GlassEngine | null {
   window.addEventListener(
     'pointerdown',
     (e) => {
-      if (e.button !== 0 || HANDED_ON.has(e) || !(e.target instanceof Node)) return
+      if (!motion || e.button !== 0 || HANDED_ON.has(e) || !(e.target instanceof Node)) return
       // A choice pressed inside a surface lights that surface around it.
       const choice = e.target instanceof Element ? e.target.closest<HTMLElement>(CHOICES) : null
       const chosen = choice && !choice.matches('[data-disabled], [aria-disabled="true"]') ? choice : null
@@ -3421,7 +3424,7 @@ function createEngine(): GlassEngine | null {
   window.addEventListener('pointerup', unflash, { passive: true, capture: true })
   window.addEventListener('pointercancel', unflash, { passive: true, capture: true })
   const flashKey = (e: KeyboardEvent) => {
-    if (e.key !== ' ' && e.key !== 'Enter') return
+    if (!motion || (e.key !== ' ' && e.key !== 'Enter')) return
     const down = e.type === 'keydown'
     if (down && e.repeat) return
     if (!down) {
@@ -3466,7 +3469,7 @@ function createEngine(): GlassEngine | null {
   )
   // Space or Enter on the focused control lights the middle of its glass while the key is down.
   const key = (e: KeyboardEvent) => {
-    if (e.key !== ' ' && e.key !== 'Enter') return
+    if (!motion || (e.key !== ' ' && e.key !== 'Enter')) return
     const down = e.type === 'keydown'
     if (down && (!LIGHT.on || e.repeat)) return
     const focused = document.activeElement
@@ -3493,7 +3496,7 @@ function createEngine(): GlassEngine | null {
   // Theme switches (class="dark", data-theme, color-scheme) re-read every colour.
   new MutationObserver(invalidateAll).observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ['class', 'data-theme', 'style'],
+    attributeFilter: ['class', 'data-theme', 'data-palette', 'style'],
   })
   new MutationObserver(invalidateAll).observe(document.body, { attributes: true, attributeFilter: ['data-theme'], subtree: true })
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', invalidateAll)
@@ -3560,12 +3563,14 @@ function createEngine(): GlassEngine | null {
     },
     wake,
     light: (v, how) => {
+      if (!motion) return
       // (Not asked whether it takes presses: a button that has just finished its action takes none, and is the one this is for.)
       if (v.button === true || how?.press) flash(v, undefined, undefined, undefined, how?.on, how?.press === true && v.button !== true, how?.brief)
       else flash(v, undefined, undefined, how?.on ?? hostOf(v) ?? undefined, undefined, false, how?.brief)
     },
     lit: (v) => (flashes.get(v)?.glow.x ?? 0) > 0.004 || (lights.get(v)?.glow.x ?? 0) > 0.004,
     drive: (step) => {
+      if (!motion) return () => {}
       drivers.add(step)
       if (dead) startCoast()
       else wake()

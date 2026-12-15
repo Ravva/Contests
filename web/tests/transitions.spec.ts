@@ -1,137 +1,167 @@
-import {test, expect, type Page} from "@playwright/test";
-import {hexToRgb, oklab} from "../src/components/liquid-glass/glass-wave-model";
-import {keys, palettes, type Palette, type Scheme} from "../src/design-system/tokens";
+import {test, expect, type Locator, type Page} from "@playwright/test";
+import {keys} from "../src/design-system/tokens";
 
-test.skip(process.env.CONTESTS_MODE !== "preview","Requires the public catalogue.");
+type Probe = {waapi:number; viewTransitions:number; css:string[]};
+type TestWindow = Window & {motionProbe:Probe};
 
-type Trace = {bands:number; frames:number; light?:number; color?:number[]};
-type TestWindow = Window & {trace?:Trace};
-
-// Observe the actual Sweep canvas and shader input, not a class set by the app.
-async function observe(page:Page) {
+async function watch(page:Page) {
   const errors:string[] = [];
-  page.on("pageerror", e => errors.push(e.message));
-  page.on("console", e => { if (e.type() === "error") errors.push(e.text()); });
-  await page.addInitScript(() => {
-    const trace:Trace = {bands:0, frames:0};
-    (window as TestWindow).trace = trace;
-    window.addEventListener("pageshow", () => { trace.bands = trace.frames = 0; });
-    new MutationObserver(records => {
-      for (const record of records) for (const node of record.addedNodes) {
-        if (node instanceof HTMLCanvasElement && node.hasAttribute("data-sweep-band")) trace.bands++;
-      }
-    }).observe(document, {subtree:true, childList:true});
-    if (typeof WebGL2RenderingContext === "undefined") return;
-    const gl = WebGL2RenderingContext.prototype;
-    const draw = gl.drawArrays;
-    gl.drawArrays = function(...args) {
-      if (this.canvas instanceof HTMLCanvasElement && this.canvas.hasAttribute("data-sweep-band")) {
-        const program = this.getParameter(this.CURRENT_PROGRAM);
-        const pal = this.getUniformLocation(program, "uPal[0]");
-        if (pal) {
-          trace.color = Array.from(this.getUniform(program, pal));
-          trace.light = this.getUniform(program,this.getUniformLocation(program,"uLight")!);
-          trace.frames++;
-        }
-      }
-      return draw.apply(this,args);
+  page.on("pageerror",err=>errors.push(err.message));
+  page.on("console",msg=>{ if(msg.type()==="error") errors.push(msg.text()); });
+  await page.addInitScript(()=>{
+    const trace:Probe = {waapi:0, viewTransitions:0, css:[]};
+    (window as TestWindow).motionProbe = trace;
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function(...args) {
+      trace.waapi++;
+      return animate.apply(this,args);
     };
+    const vt = document.startViewTransition;
+    if(vt) Object.defineProperty(document,"startViewTransition",{value:(...args:Parameters<typeof vt>)=>{
+      trace.viewTransitions++;
+      return vt.apply(document,args);
+    }});
+    for(const event of ["animationstart","transitionrun"]) addEventListener(event,e=>trace.css.push(e.type),true);
   });
   return errors;
 }
 
-async function check(page:Page, key?:Palette, scheme?:Scheme) {
-  const read = () => page.evaluate(() => (window as TestWindow).trace!);
-  if (key && scheme) {
-    await expect.poll(async () => (await read()).frames).toBeGreaterThan(1);
-    const trace = await read();
-    expect(trace.light).toBe(scheme === "light" ? 1 : 0);
-    const p = palettes[key][scheme];
-    const expected = oklab(hexToRgb(scheme === "light" ? p.shade : p.accent));
-    expected.forEach((v,i) => expect(trace.color![i]).toBeCloseTo(v,4));
-  } else {
-    await page.waitForLoadState("load");
-  }
-  await expect(page.locator("html[data-sweep], [data-sweep-band], .sweep-glaze")).toHaveCount(0);
-  expect((await read()).bands).toBe(key ? 1 : 0);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await expect(page.locator('link[rel="expect"], style[data-transition-target]')).toHaveCount(0);
+async function still(page:Page) {
+  const state = await page.evaluate(()=>{
+    const trace = (window as TestWindow).motionProbe;
+    return {
+      trace,
+      running:document.getAnimations().length,
+      css:getComputedStyle(document.documentElement).scrollBehavior,
+      width:document.documentElement.scrollWidth,
+      viewport:innerWidth,
+    }
+  });
+  expect(state.trace).toEqual({waapi:0,viewTransitions:0,css:[]});
+  expect(state.running).toBe(0);
+  expect(state.css).toBe("auto");
+  expect(state.width).toBeLessThanOrEqual(state.viewport);
+  await expect(page.locator("canvas[data-sweep-band], [data-sweep], .sweep-glaze, [data-glass-hold], [data-glass-arriving], [data-glass-letter], [data-morphing]")).toHaveCount(0);
 }
 
-for (const key of keys) for (const scheme of ["dark","light"] as const) {
-  test("one themed Sweep to contest and back: "+key+" "+scheme,async ({page}) => {
-    const errors = await observe(page);
-    const mobile = scheme === "light";
-    await page.setViewportSize(mobile ? {width:360,height:800} : {width:1280,height:840});
+async function pixels(node:Locator) {
+  return node.evaluate(el=>{
+    const canvas=el.querySelector<HTMLCanvasElement>(":scope > canvas")!;
+    const b=el.getBoundingClientRect();
+    const ctx=canvas.getContext("2d")!;
+    const data=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+    const center=Array.from(ctx.getImageData(Math.floor(canvas.width/2),Math.floor(canvas.height/2),1,1).data);
+    // Include the actual silhouette, fringe/specular highlights and glass fill.
+    let hash=2166136261;
+    for(const n of data) hash=Math.imul(hash^n,16777619)>>>0;
+    return {hash,center,width:canvas.width,height:canvas.height,box:[b.x,b.y,b.width,b.height],scale:getComputedStyle(el).scale};
+  });
+}
+const bitmap = ({hash,width,height}:Awaited<ReturnType<typeof pixels>>) => ({hash,width,height});
+
+for(const palette of keys) for(const theme of ["dark","light"] as const) {
+  test("same actual edge, instant hover, no layout motion: "+palette+" "+theme,async({page},info)=>{
+    const errors=await watch(page);
+    await page.setViewportSize(theme==="dark"?{width:1280,height:840}:{width:360,height:800});
     await page.emulateMedia({reducedMotion:"no-preference"});
-    await page.addInitScript(({key,scheme}) => {
-      localStorage.setItem("contests-theme",scheme);
-      localStorage.setItem("contests-palette",key);
-    }, {key,scheme});
-    await page.goto("/?grade=11&sort=date");
-    const supported = await page.evaluate(() => !!document.startViewTransition && !!document.createElement("canvas").getContext("webgl2"));
-    test.skip(!supported,"WebGL2 and View Transitions required for optical checks.");
-    await expect(page.locator("section[data-hydrated=true]")).toBeVisible();
-    await check(page);
-    const card = page.locator(".live-card").last();
-    const id = await card.getAttribute("data-contest-id");
-    await card.scrollIntoViewIfNeeded();
+    await page.goto("/design-system/?palette="+palette+"&theme="+theme);
+    test.skip(!await page.evaluate(()=>!!document.createElement("canvas").getContext("webgl2")),
+      "Optical parity requires WebGL2.");
+    const pair = page.locator(".rim-parity");
+    const button=pair.getByRole("button",{name:"Кнопка"});
+    const card=pair.locator(".rim-sample").last();
+    await pair.scrollIntoViewIfNeeded();
+    await expect(button).toHaveAttribute("data-glass-ready","");
     await expect(card).toHaveAttribute("data-glass-ready","");
-    if (mobile) await card.getByRole("link").press("Enter");
-    else await card.getByRole("link").click();
-    await page.waitForURL(/\/contests\//);
-    await expect(page.locator(".detail-intro")).toHaveAttribute("data-detail-id",id!);
-    await check(page,key,scheme);
-    await page.goBack();
-    await expect(page).toHaveURL(/grade=11&sort=date$/);
-    await check(page,key,scheme);
-    await expect(card).toBeInViewport();
-    await expect(page.getByRole("combobox",{name:"Класс"})).toContainText("11 класс");
-    await expect(page.getByRole("combobox",{name:"Сортировка"})).toContainText("Ближайший срок");
+    const beforeButton=await pixels(button), beforeCard=await pixels(card);
+    expect(bitmap(beforeCard)).toEqual(bitmap(beforeButton));
+    await pair.screenshot({path:info.outputPath("rest.png")});
+    await button.hover();
+    await expect.poll(async()=> (await pixels(button)).hash).not.toBe(beforeButton.hash);
+    const hoverButton=await pixels(button);
+    // Hover changes the rim, not the material family or readability.
+    expect(Math.max(...hoverButton.center.map((v,i)=>Math.abs(v-beforeButton.center[i])))).toBeLessThan(32);
+    expect(hoverButton.box).toEqual(beforeButton.box);
+    expect(hoverButton.scale).toBe(beforeButton.scale);
+    // Hover never follows the mouse around the control. No secondary animation.
+    await button.hover({position:{x:12,y:12}});
+    await pair.screenshot({path:info.outputPath("button-hover.png")});
+    expect(await pixels(button)).toEqual(hoverButton);
+    await card.hover();
+    await expect.poll(async()=> (await pixels(card)).hash).not.toBe(beforeCard.hash);
+    const hoverCard=await pixels(card);
+    expect(bitmap(hoverCard)).toEqual(bitmap(hoverButton));
+    expect(hoverCard.box).toEqual(beforeCard.box);
+    expect(hoverCard.scale).toBe(beforeCard.scale);
+    await pair.screenshot({path:info.outputPath("card-hover.png")});
+    expect(await pixels(card)).toEqual(hoverCard);
+    await expect.poll(async()=>bitmap(await pixels(button))).toEqual(bitmap(beforeButton));
+    await page.mouse.move(14,150);
+    await expect.poll(async()=>bitmap(await pixels(card))).toEqual(bitmap(beforeCard));
+    await still(page);
     expect(errors).toEqual([]);
   });
 }
 
-test("theme, filters, source links and direct loads play no transition", async ({page}) => {
-  const errors = await observe(page);
-  await page.goto("/");
+test("filters, theme, sorting, source links and history remain usable with zero animation",async({page})=>{
+  test.skip(process.env.CONTESTS_MODE !== "preview","Requires the public catalogue.");
+  const errors=await watch(page);
+  await page.goto("/?grade=11&sort=date");
+  await expect(page.getByRole("combobox",{name:"Класс"})).toContainText("11 класс");
   await page.getByRole("button",{name:"Включить светлую тему"}).click();
-  await page.getByRole("combobox",{name:"Класс"}).press("Enter");
-  await page.keyboard.press("End");
-  await page.keyboard.press("Enter");
-  await check(page);
+  await page.getByRole("button",{name:"Цветовая палитра"}).click();
+  await page.getByRole("menuitemradio",{name:"Слива + коралл"}).press("Enter");
+  await expect(page.locator("html")).toHaveAttribute("data-palette","coral");
+  const search=page.getByRole("textbox",{name:"Поиск"});
+  await search.fill("несуществующий запрос");
+  await expect(page.getByRole("heading",{name:"Ничего не найдено"})).toBeVisible();
+  await page.getByRole("button",{name:"Очистить поиск"}).click();
+  await expect(search).toHaveValue("");
+  await expect(search).toBeFocused();
+  const grade=page.getByRole("combobox",{name:"Класс"});
+  await grade.click();
+  const list=page.getByRole("listbox");
+  await expect(list).toBeVisible();
+  await expect(list).toHaveCSS("opacity","1");
+  await still(page);
+  await page.keyboard.press("Escape");
+  await expect(list).toHaveCount(0);
+  await expect(grade).toBeFocused();
+  const card=page.locator(".live-card").last();
+  const id=await card.getAttribute("data-contest-id");
+  await card.scrollIntoViewIfNeeded();
+  await card.getByRole("link").press("Enter");
+  await expect(page.locator(".detail-intro")).toHaveAttribute("data-detail-id",id!);
+  await still(page);
+  await page.goBack();
+  await expect(page).toHaveURL(/grade=11&sort=date$/);
+  await expect(card).toBeInViewport();
+  await still(page);
   await page.locator(".nav-sources").press("Enter");
-  await page.waitForURL(/\/sources\//);
-  await check(page);
-  await page.locator(".sources h2 a").first().click();
-  await page.waitForURL(/\/contests\//);
-  await check(page);
-  await page.reload();
-  await check(page);
+  await expect(page.locator(".source-sheet").first()).toBeVisible();
+  await still(page);
   expect(errors).toEqual([]);
 });
 
-for (const quiet of ["reduced motion","forced colors","no View Transitions","no WebGL"]) {
-  test(quiet+": native links stay usable without Sweep",async ({page}) => {
-    const errors = await observe(page);
-    if (quiet === "reduced motion") await page.emulateMedia({reducedMotion:"reduce"});
-    if (quiet === "forced colors") await page.emulateMedia({forcedColors:"active"});
-    if (quiet === "no View Transitions") await page.addInitScript(() =>
-      Object.defineProperty(document,"startViewTransition",{value:undefined}));
-    if (quiet === "no WebGL") await page.addInitScript(() => {
-      const original = HTMLCanvasElement.prototype.getContext;
-      HTMLCanvasElement.prototype.getContext = function(kind:string,...args:unknown[]) {
-        return kind.startsWith("webgl") ? null : Reflect.apply(original,this,[kind,...args]);
-      } as typeof original;
-    });
-    await page.goto("/");
-    await page.locator(".live-card").first().getByRole("link").click();
-    await page.waitForURL(/\/contests\//);
-    await expect(page.locator(".detail-intro h1")).toBeVisible();
-    await check(page);
-    await page.locator(".crumbs a").click();
-    await page.waitForURL("/");
-    await check(page);
-    expect(errors).toEqual([]);
+test("CSS-only edges still highlight on hover, no animation without WebGL2",async({page})=>{
+  await watch(page);
+  await page.addInitScript(()=>{
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function(kind:string,...args:unknown[]) {
+      return kind.startsWith("webgl") ? null : Reflect.apply(original,this,[kind,...args]);
+    } as typeof original;
   });
-}
+  await page.goto("/design-system/?theme=light&palette=coral");
+  const pair=page.locator(".rim-parity");
+  await expect(pair.locator("[data-glass-ready]")).toHaveCount(0);
+  const a=pair.getByRole("button"), b=pair.locator("article");
+  const edge=(x:Locator)=>x.evaluate(node=>getComputedStyle(node).boxShadow);
+  const rest=await edge(a);
+  expect(await edge(b)).toBe(rest);
+  await a.hover();
+  const hover=await edge(a);
+  expect(hover).not.toBe(rest);
+  await b.hover();
+  expect(await edge(b)).toBe(hover);
+  await still(page);
+});

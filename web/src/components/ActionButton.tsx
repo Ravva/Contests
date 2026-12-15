@@ -6,7 +6,7 @@ import {useAppearance} from "./CardGlass";
 // A caller enables optics only when the shared renderer and motion policy allow it.
 export function ActionButton({enabled=false, className="", ...props}:GlassButtonProps & {enabled?:boolean}) {
   return <QuietGlass.Provider value={!enabled}>
-    <GlassButton {...props} className={"action-glass " + className} pull={false} tempo="quick"/>
+    <GlassButton {...props} className={"action-glass " + (props.material === "tinted" ? "button-glass " : "") + className} pull={false}/>
   </QuietGlass.Provider>;
 }
 

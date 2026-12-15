@@ -1,6 +1,7 @@
 ---
 import Page from "../layouts/Page.astro";
 import {ActionLink} from "../components/ActionButton";
+import SourceGlass from "../components/SourceGlass";
 import { catalogFor, contestPath, safeURL, realData } from "../catalog";
 const { contests } = catalogFor(Astro.locals);
 ---
@@ -12,7 +13,7 @@ const { contests } = catalogFor(Astro.locals);
     <h1>Источники и документы</h1>
     <p>{realData ? "Перед подачей заявки проверьте сезон, класс и условия приёма на выбранную программу." : "В демонстрационной версии нет настоящих ссылок."}</p>
   </section>
-  <div class="sources">
+  <div class="sources" id="source-board">
     {contests.map(c => {
       const links = [
         {title:"Сайт организатора",url:c.officialUrl},
@@ -26,7 +27,7 @@ const { contests } = catalogFor(Astro.locals);
         seen.add(url);
         return true;
       });
-      return <section class="source-sheet">
+      return <section class="source-sheet button-glass" data-glass-host="" data-source-glass={c.id}>
         <h2><a href={contestPath(c)}>
           <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
@@ -46,4 +47,5 @@ const { contests } = catalogFor(Astro.locals);
       </section>;
     })}
   </div>
+  <SourceGlass client:load/>
 </Page>

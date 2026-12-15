@@ -32,7 +32,7 @@ function Preview({scheme, palette, paint, glass}:{scheme:Scheme;palette:Palette;
   return <section className="ds-scene" aria-label="Образец стекла">
     <Bridge key={paint.ground} paint={paint} scheme={scheme} />
     <div className="ds-demo">
-      <article className="ds-card" data-glass-host="">
+      <article className="ds-card button-glass" data-glass-host="">
         {glass && <CardGlass scheme={scheme} palette={palette}/>}
           <div className="ds-meta">
             <span className="ds-tag">{example.sections[0].name}</span>
@@ -55,6 +55,20 @@ function Preview({scheme, palette, paint, glass}:{scheme:Scheme;palette:Palette;
             <p>{example.benefitScope}</p>
           </div>
 
+      </article>
+    </div>
+  </section>;
+}
+
+function RimParity({enabled,palette,scheme}:{enabled:boolean;palette:Palette;scheme:Scheme}) {
+  return <section className="rim-parity" aria-labelledby="rim-parity-title">
+    <h2 id="rim-parity-title">Кант кнопки и карточки</h2>
+    <p>Одинаковые размер, тон и освещение, чтобы сравнить саму кромку. Наведите мышь на любой образец.</p>
+    <div>
+      <ActionButton enabled={enabled} material="tinted" size="lg" className="rim-sample rounded-[16px]">Кнопка</ActionButton>
+      <article className="rim-sample button-glass" data-glass-host="">
+        {enabled && <CardGlass palette={palette} scheme={scheme}/>}
+        Карточка
       </article>
     </div>
   </section>;
@@ -158,6 +172,7 @@ export default function DesignSystem() {
       </div>
       <Comparison quiet={!ready || reduced || !webgl} ready={ready} palette={palette} scheme={scheme}/>
       <Examples enabled={!reduced && !!webgl}/>
+      <RimParity enabled={enabled} palette={palette} scheme={scheme}/>
       <section id="material" className="ds" style={style} data-palette={palette} data-theme={scheme}
         data-ready={ready} data-optics={enabled} aria-labelledby="material-title">
         <div className="lab-caption">

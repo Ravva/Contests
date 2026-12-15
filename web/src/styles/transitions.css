@@ -1,7 +1,0 @@
-/* A transparent wash over the arriving SSR page, lifted by the Sweep front.
-   Never hide content or intercept input while the optional renderer starts. */
-.sweep-glaze {
-  position:fixed; inset:0; z-index:100;
-  pointer-events:none;
-  background:color-mix(in srgb,var(--palette-ground) 18%,transparent);
-}

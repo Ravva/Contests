@@ -2,7 +2,8 @@ import {useMemo, useState} from "react";
 import {GlassButton} from "../../design-vendor/liquid-glass/glass-button";
 import {GlassCard} from "../../design-vendor/liquid-glass/glass-card";
 import {QuietGlass} from "../../design-vendor/liquid-glass/glass-layer";
-import {Button, Glass} from "glisse";
+import {StaticGlisseButton} from "../components/StaticGlisseButton";
+import { Glass } from "glisse";
 import {comparisonScene} from "./ribbons";
 import type {Palette,Scheme} from "./tokens";
 import {demo} from "../demo";
@@ -46,7 +47,7 @@ export default function Comparison({quiet,ready,palette,scheme}:Props) {
             <img src={image} width="1120" height="836" alt="" />
             <GlassCard className="pair-card"><ExampleText expanded={expanded} id="liquid-more"/></GlassCard>
             <div className="pair-buttons">
-              <GlassButton {...action} size="md" pull={!quiet}>{label}</GlassButton>
+              <GlassButton {...action} size="md" pull={false}>{label}</GlassButton>
               <GlassButton size="md" pull={false} disabled>Недоступно</GlassButton>
             </div>
           </div>
@@ -58,12 +59,12 @@ export default function Comparison({quiet,ready,palette,scheme}:Props) {
           <h3>Glisse</h3>
           <code>Button · Glass regular</code>
         </div>
-        <div className="pair-scene" data-glisse-refraction={quiet?"off":undefined}>
-          <img src={image} width="1120" height="836" alt="" data-glisse-backdrop="" />
+        <div className="pair-scene" data-glisse-refraction="off">
+          <img src={image} width="1120" height="836" alt="" />
           <Glass variant="regular" className="pair-card"><ExampleText expanded={expanded} id="glisse-more"/></Glass>
           <div className="pair-buttons">
-            <Button {...action} size="lg">{label}</Button>
-            <Button size="lg" disabled>Недоступно</Button>
+            <StaticGlisseButton {...action} size="lg">{label}</StaticGlisseButton>
+            <StaticGlisseButton size="lg" disabled>Недоступно</StaticGlisseButton>
           </div>
         </div>
         <p className="pair-source">Поверхность Glass. В Glisse 1.0.2 нет готовой Card. <a href="/LICENSE-Glisse.txt" download>MIT</a></p>

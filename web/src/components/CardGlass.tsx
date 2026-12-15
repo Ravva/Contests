@@ -33,7 +33,7 @@ export function useAppearance() {
 
 /** One shared renderer. Observe real cards only, select the most visible ones;
  * never allocate a canvas for each off-screen result. */
-export function useCardBudget(grid: RefObject<HTMLDivElement | null>, ids:string, enabled:boolean) {
+export function useCardBudget(grid: RefObject<HTMLDivElement | null>, ids:string, enabled:boolean, attribute="data-contest-id") {
   const [active,setActive] = useState<string[]>([]);
   useEffect(()=>{
     if (!enabled || !grid.current || !("IntersectionObserver" in window)) {
@@ -49,31 +49,31 @@ export function useCardBudget(grid: RefObject<HTMLDivElement | null>, ids:string
     };
     const observer = new IntersectionObserver(entries=>{
       for (const entry of entries) {
-        const id = (entry.target as HTMLElement).dataset.contestId!;
+        const id = entry.target.getAttribute(attribute);
+        if (!id) continue;
         if (entry.isIntersecting && entry.intersectionRatio>.01) visible.set(id,entry.intersectionRatio);
         else visible.delete(id);
       }
       choose();
     },{threshold:[0,.01,.25,.5,.75,1]});
-    grid.current.querySelectorAll("[data-contest-id]").forEach(node=>observer.observe(node));
+    grid.current.querySelectorAll("["+attribute+"]").forEach(node=>observer.observe(node));
     narrow.addEventListener("change",choose);
     return ()=>{ observer.disconnect(); narrow.removeEventListener("change",choose); };
-  },[enabled,grid,ids]);
+  },[enabled,grid,ids,attribute]);
   return active;
 }
 
-// Same tinted material as the primary GlassButton. It samples the host's
-// CSS colour and border, so the first paint, fallback and lens share tokens.
-export function CardGlass({scheme,palette}:{scheme:Scheme;palette:Palette}) {
-  return <GlassLayer key={palette+scheme} material="tinted" swell={false} pull={false} live={false}
-    optics={{cursorLight:false, shadowFlush:true, shadow:.82, shadowOffset:.85, rim:1.04}}
-  />;
+// The same first child, material, rim and hover endpoint as the original GlassButton.
+// No parallel shading overrides. Only the card host's CSS radius and tint differ.
+export function CardGlass({scheme,palette,interactive=true}:{scheme:Scheme;palette:Palette;interactive?:boolean}) {
+  return <GlassLayer key={palette+scheme} material="tinted" swell={interactive} pull={false}
+    restHeight={interactive ? undefined : 48}/>;
 }
 
 // Only the overlay hydrates on a detail page; the complete article is static HTML.
 export default function DetailGlass() {
   const view = useAppearance();
-  return <div className="detail-optic" aria-hidden="true" data-glass-host="">
-    {view.enabled && <CardGlass scheme={view.scheme} palette={view.palette} />}
+  return <div className="detail-optic button-glass" aria-hidden="true" data-glass-host="">
+    {view.enabled && <CardGlass scheme={view.scheme} palette={view.palette} interactive={false} />}
   </div>;
 }

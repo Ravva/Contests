@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, useRef, type MouseEvent } from "react";
 import type { Card } from "../catalog";
 import { GlassInput } from "./liquid-glass/glass-input";
-import { GlassSelect } from "./liquid-glass/glass-select";
+import { StaticGlassSelect } from "./StaticGlassSelect";
 import { CardGlass, useAppearance, useCardBudget } from "./CardGlass";
 import { ActionButton } from "./ActionButton";
 import { materials, palettes, type Palette, type Scheme } from "../design-system/tokens";
@@ -77,16 +77,16 @@ function DemoCard({item,enabled}: {item: Card; enabled:boolean}) {
   );
 }
 
-function LiveCard({item,glass,scheme,palette}: {item:Card;glass:boolean;scheme:Scheme;palette:Palette}) {
+function LiveCard({item,glass,scheme,palette,onOpen}: {item:Card;glass:boolean;scheme:Scheme;palette:Palette;onOpen?:(event:MouseEvent<HTMLAnchorElement>)=>void}) {
   const related = item.profile.join(", ");
   return (
-    <article className="live-card" data-contest-id={item.id} data-glass-host="">
+    <article className="live-card button-glass" data-contest-id={item.id} data-glass-host="">
       {glass && <CardGlass scheme={scheme} palette={palette}/>}
       <div className="subject">
         <span>{item.level || "Конкурс"}</span>
         <span>{item.gradeLabel}</span>
       </div>
-      <h2><a href={item.path}>{item.title}</a></h2>
+      <h2><a href={item.path} onClick={onOpen}>{item.title}</a></h2>
       <p className="organizer">{item.organizer}</p>
       {related && <p className="profile-summary" title={related}>{related}</p>}
       <div className="live-bottom">
@@ -163,6 +163,23 @@ export default function Catalog({cards, demo, initialFilters}: CatalogProps) {
   const visible = cards.filter(item => matches(item,filters));
   if (filters.sort === "date") visible.sort((a,b) => (a.next || "z").localeCompare(b.next || "z"));
   const grid = useRef<HTMLDivElement>(null);
+  // A fresh history visit may restore scroll before the filtered grid hydrates.
+  // Leave native restoration untouched unless the previously opened card is
+  // outside the restored viewport. This uses no animation or page transition.
+  useLayoutEffect(()=>{
+    if (!ready || initialFilters || history.scrollRestoration !== "auto"
+      || (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming|undefined)?.type !== "back_forward") return;
+    const id = history.state?.contestReturn;
+    if (typeof id !== "string") return;
+    const card = grid.current?.querySelector('[data-contest-id="'+CSS.escape(id)+'"]');
+    const rect = card?.getBoundingClientRect();
+    if (rect && (rect.top >= innerHeight || rect.bottom <= 0)) card?.scrollIntoView({block:"center",behavior:"instant"});
+  },[ready,initialFilters]);
+  function remember(event:MouseEvent<HTMLAnchorElement>,id:string) {
+    if (initialFilters || event.defaultPrevented || event.button!==0
+        || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    history.replaceState({...history.state,contestReturn:id},"");
+  }
   const {scheme,palette,enabled} = useAppearance();
   const active = useCardBudget(grid,visible.map(c=>c.id).join("|"),enabled && !demo);
   const optics = {tintColor:palettes[palette][scheme].paper};
@@ -176,22 +193,22 @@ export default function Catalog({cards, demo, initialFilters}: CatalogProps) {
           <label htmlFor="search">Поиск</label>
           <GlassInput
             id="search" type="text" inputMode="search" maxLength={100}
-            tint={materials.filter.tint[scheme]} blur={materials.filter.blur} optics={optics}
+            tint={materials.filter.tint[scheme]} blur={materials.filter.blur} optics={optics} shake={false}
             size="lg" placeholder="Название, направление" autoComplete="off"
             start={searchIcon} clearLabel="Очистить поиск" className="w-full"
             value={filters.q} onValueChange={(q) => update({ q })}
           />
         </div>
-        <GlassSelect className="select-field grade-select" tempo="quick" label="Класс" options={grades}
+        <StaticGlassSelect className="select-field grade-select" label="Класс" options={grades}
           value={filters.grade} onValueChange={(grade) => update({ grade: grade ?? "all" })} />
-        <GlassSelect className="select-field" tempo="quick" label="Льгота" options={benefits}
+        <StaticGlassSelect className="select-field" label="Льгота" options={benefits}
           value={filters.benefit} onValueChange={(benefit) => update({ benefit: benefit ?? "all" })} />
-        <GlassSelect className="select-field uni-select" tempo="quick" label="Вуз" options={universities}
+        <StaticGlassSelect className="select-field uni-select" label="Вуз" options={universities}
           value={filters.university} onValueChange={(university) => update({ university: university ?? "all" })} />
         <div className="search-field profile-field">
           <label htmlFor="profile">Профиль</label>
           <GlassInput id="profile" maxLength={100} size="lg" placeholder="Например, физика"
-            tint={materials.filter.tint[scheme]} blur={materials.filter.blur} optics={optics}
+            tint={materials.filter.tint[scheme]} blur={materials.filter.blur} optics={optics} shake={false}
             clearLabel="Очистить профиль" className="w-full"
             value={filters.profile} onValueChange={(profile)=>update({profile})} />
         </div>
@@ -199,13 +216,14 @@ export default function Catalog({cards, demo, initialFilters}: CatalogProps) {
       <div className="results-bar">
         <p role="status" aria-live="polite" aria-atomic="true">{found(visible.length)}</p>
         {changed && !!visible.length && resetAction}
-        {!demo && <GlassSelect key={appearance} className="sorting" tempo="quick" label="Сортировка"
+        {!demo && <StaticGlassSelect key={appearance} className="sorting" label="Сортировка"
           options={sorting} value={filters.sort} onValueChange={sort=>update({sort:sort ?? "rank"})}/>}
       </div>
       {visible.length ? (
         <div ref={grid} className={demo ? "demo-results" : "live-results"}>
           {visible.map(item => demo ? <DemoCard key={item.id} item={item} enabled={enabled}/> :
-            <LiveCard key={item.id} item={item} scheme={scheme} palette={palette} glass={enabled && active.includes(item.id)}/>)}
+            <LiveCard key={item.id} item={item} scheme={scheme} palette={palette} glass={enabled && active.includes(item.id)}
+              onOpen={event=>remember(event,item.id)}/>)}
         </div>
       ) : (
         <div className="empty">

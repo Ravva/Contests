@@ -107,10 +107,10 @@ test("standalone live build serves current Appwrite rows, never demo, from one r
     assert.doesNotMatch(home, /noindex/);
     assert.ok(home.includes('rel="canonical" href="' + origin + '/"'));
     const detail = await get("/contests/school/");
-    // The Sweep is progressive enhancement. No render-blocking transition
-    // gates, old shared-element animations, or JS-only detail links.
+    // Static optics: links and rendered content must not load a transition controller.
     for (const html of [home,detail]) {
-      assert.doesNotMatch(html, /@view-transition|content-ready|nav-ready|rel="expect"/);
+      assert.match(html, /data-glass-motion="off"/);
+      assert.doesNotMatch(html, /@view-transition|content-ready|nav-ready|rel="expect"|sweep-glaze|glass-sweep/);
     }
     assert.match(detail, /class="detail-intro"/);
     assert.match(detail, /<h1>Турнир конструкторов<\/h1>/);
