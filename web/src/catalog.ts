@@ -1,6 +1,7 @@
 // The browser gets only the small Card projection, not the underlying tables.
 import { readFileSync } from "node:fs";
 import type { Snapshot, Contest } from "./server/types";
+import { publicStages } from "./server/stage-notices";
 import { demo } from "./demo";
 
 export const live = __CONTESTS_MODE__ === "live";
@@ -74,10 +75,10 @@ export function benefitLabel(c: Contest) {
   return "Особые права";
 }
 export function summary(c: Contest, catalogDay: string) {
-  const deadlines = c.stages.map(s => s.applicationDeadlineIso).filter(Boolean).sort();
-  const next = deadlines.find(day => day >= catalogDay);
-  const recent = deadlines.at(-1);
-  const deadline = next || recent || "";
+  const deadlines = publicStages(c).filter(s => s.date).sort((a,b) => a.date.localeCompare(b.date));
+  const next = deadlines.find(s => s.date >= catalogDay);
+  const selected = next ?? deadlines.at(-1);
+  const deadline = selected?.date ?? "";
   const pending = c.stages.some(s => s.applicationDeadline && !s.applicationDeadlineIso);
   return {
     id: c.id, title: c.title, organizer: c.organizer, path: contestPath(c),
@@ -86,7 +87,8 @@ export function summary(c: Contest, catalogDay: string) {
     benefits: benefitGroup(c),
     subtitle: realData ? "" : c.regulations,
     benefit: benefitLabel(c),
-    points: realData ? "" : c.benefitPoints, next: next || "", deadline,
+    points: realData ? "" : c.benefitPoints, next: next?.date ?? "", deadline,
+    ...(selected?.notice ? {deadlineAction:selected.notice.label} : {}),
     deadlineLabel: deadline ? formatDay(deadline) : pending ? "Уточнить сроки" : "Нет точной даты",
     level: c.level,
   };

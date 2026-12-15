@@ -92,7 +92,7 @@ function LiveCard({item,glass,scheme,palette}: {item:Card;glass:boolean;scheme:S
       <div className="live-bottom">
         <dl className="live-facts">
           <div><dt>При поступлении</dt><dd>{item.benefit}</dd></div>
-          <div><dt>Срок · уточните трек</dt><dd>{item.deadline ? <time dateTime={item.deadline}>{item.deadlineLabel}</time> : item.deadlineLabel}</dd></div>
+          <div><dt>{item.deadlineAction ?? "Срок · уточните трек"}</dt><dd>{item.deadline ? <time dateTime={item.deadline}>{item.deadlineLabel}</time> : item.deadlineLabel}</dd></div>
         </dl>
         {/* The existing title link covers this cue. Do not duplicate its tab stop
             or add a canvas inside an already-glazed surface on every card. */}

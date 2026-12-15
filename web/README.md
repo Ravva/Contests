@@ -42,11 +42,24 @@ npm.cmd --prefix web run test -- preview.spec.ts
 
 ## Компоненты и лицензии
 
-Для кнопок палитры и светлого/тёмного режима в шапке используется [Glisse Button](https://glisse.kelvinzhang.com/docs/components/button) версии 1.0.2 ([MIT](public/LICENSE-Glisse.txt)). Для остальных действий и фильтров используются оригинальные GlassButton, GlassInput и GlassSelect из [Liquid Glass UI](https://liquidglass.onemorethink.dev/), с CSS-отображением при отсутствии WebGL 2. По умолчанию включена тёмная тема «Хвоя + мята». В шапке доступны три палитры и два режима, выбор сохраняется отдельно. См. [дизайн-систему](../docs/design-system.md). Исходники реестра зафиксированы в `src/components/liquid-glass/` и `design-vendor/liquid-glass/`, [MIT](public/LICENSE-Liquid-Glass.txt). Внешний CDN во время работы не нужен.
+Для кнопок палитры и светлого/тёмного режима в шапке используется [Glisse Button](https://glisse.kelvinzhang.com/docs/components/button) версии 1.0.2 ([MIT](public/LICENSE-Glisse.txt)). Для остальных действий и фильтров используются оригинальные GlassButton, GlassInput и GlassSelect из [Liquid Glass UI](https://liquidglass.onemorethink.dev/), с CSS-отображением при отсутствии WebGL 2. По умолчанию включена тёмная тема «Хвоя + мята». В шапке доступны три палитры и два режима, выбор сохраняется отдельно. См. [дизайн-систему](../docs/design-system.md). Исходники реестра зафиксированы в `src/components/liquid-glass/` и `design-vendor/liquid-glass/`, [MIT](public/LICENSE-Liquid-Glass.txt). Дополнительно: [лицензия эффекта Sweep](public/LICENSE-Sweep.txt). Внешний CDN во время работы не нужен.
 
-SHA-256 ответов реестра (проверка отдельных локальных файлов: `tests/verify-vendor.mjs`):
+SHA-256 ответов реестра 15.12.2026 (проверка отдельных локальных файлов: `tests/verify-vendor.mjs`):
 
-- [input.json](https://liquidglass.onemorethink.dev/r/input.json): `faccbd934c744ba26f7bf5227103ac1e4b9b20e20b2d46328de987c7d5141102`
-- [select.json](https://liquidglass.onemorethink.dev/r/select.json): `d686673ba1f17bd89cf51b5d2fc708111b081a200bfccb2249caed612d7ecd86`
+- [input.json](https://liquidglass.onemorethink.dev/r/input.json): `66c8515191c817780dd30277ccd0859246b02f1dfeb90ed89df56f436c5add00`
+- [select.json](https://liquidglass.onemorethink.dev/r/select.json): `197be680cc5986d998db9af7a31473807a3f27dcbc86babe861634cfe7b4a6bd`
+- [button.json](https://liquidglass.onemorethink.dev/r/button.json): `6d430db0a69311110e5f3a2b622c20572cc81f5686117e1ab8e97898cd9c4a64`
+- [card.json](https://liquidglass.onemorethink.dev/r/card.json): `7d34b47abf86ee3ceaa4c69392f7d0d2e824216661be0fc56f105c003d062544`
+- [sweep.json](https://liquidglass.onemorethink.dev/r/sweep.json): `257f2ae86ed0a0becf9728c9799048da45200dc83220cf783b7c117f6092338e`
 
 Manrope поставляется локально через Fontsource, [SIL Open Font License](public/LICENSE-Manrope.txt). Иллюстрации и знак Contests выполнены в SVG.
+
+## Пояснение к сроку этапа
+
+Сведения организатора можно передать как отдельный документ `resources` типа `stage_notice`. Укажите название и HTTPS-ссылку на официальном сайте конкурса (домен и порт должны совпадать). Поле `description` содержит только JSON из пяти полей:
+
+```json
+{"v":1,"baseline":"2026-11-08","date":"2027-01-10","label":"Загрузить проект","details":"Только для участников второго тура."}
+```
+
+`baseline` должен совпасть с исходным сроком ровно одного этапа. `date` задаёт дату для карточки и сортировки, `label` называет действие, `details` поясняет его на странице конкурса. Срок начала приёма для другого профиля не выводится; подтверждение и финал сохраняются. Оба текста без разметки, до 64 и 500 символов соответственно. Если исходный срок изменился, найдено несколько подходящих документов или формат неверен, действует обычный вывод дат. Служебные описания этапов не публикуются.

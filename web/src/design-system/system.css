@@ -201,18 +201,7 @@
 .ds-bridge { position:absolute; width:100%; height:100%; inset:0; pointer-events:none; }
 .ds-demo { position:relative; width:min(100%,476px); min-width:0; }
 .ds-card {
-  position:relative; isolation:isolate;
-  border:1px solid color-mix(in srgb,#fff 72%,transparent);
-  background:color-mix(in srgb,var(--ds-paper) 82%,transparent);
-  box-shadow:inset 0 2px 3px #ffffff42, 0 5px 15px #16120d1c, 0 18px 38px #21170d13;
-}
-.ds[data-theme=dark] .ds-card {
-  background:color-mix(in srgb,var(--ds-paper) 89%,transparent);
-  border-color:#ffffff47;
-}
-.ds-card {
-  -webkit-backdrop-filter:blur(var(--ds-card-frost)) saturate(120%);
-  backdrop-filter:blur(var(--ds-card-frost)) saturate(120%);
+  position:relative;
   border-radius:var(--ds-card-radius); padding:28px 30px; color:var(--ds-ink);
 }
 .ds-meta { gap:12px; flex-wrap:wrap; font-weight:670; font-size:var(--ds-label); line-height:20px; }

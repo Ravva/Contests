@@ -107,21 +107,45 @@ test("standalone live build serves current Appwrite rows, never demo, from one r
     assert.doesNotMatch(home, /noindex/);
     assert.ok(home.includes('rel="canonical" href="' + origin + '/"'));
     const detail = await get("/contests/school/");
-    // Streaming can reveal the header before the shared element. Both documents
-    // must opt in early and only release their render gate after the target.
-    for (const [html,target] of [[home,'data-contest-id="school"'],[detail,'class="detail-intro"']]) {
-      const head = html.slice(0,html.indexOf("</head>"));
-      assert.match(head, /@view-transition\s*\{\s*navigation:\s*auto/);
-      assert.match(head, /#content-ready/);
-      assert.ok(html.indexOf(target) > head.length);
-      assert.ok(html.indexOf('id="content-ready"') > html.indexOf(target));
+    // The Sweep is progressive enhancement. No render-blocking transition
+    // gates, old shared-element animations, or JS-only detail links.
+    for (const html of [home,detail]) {
+      assert.doesNotMatch(html, /@view-transition|content-ready|nav-ready|rel="expect"/);
     }
+    assert.match(detail, /class="detail-intro"/);
     assert.match(detail, /<h1>Турнир конструкторов<\/h1>/);
     assert.match(detail, /datetime="2027-01-30"/);
     assert.ok(detail.includes('rel="canonical" href="' + origin + '/contests/school/"'));
     assert.match(await get("/sources/"), /href="https:\/\/doc\.example\.test\/"/);
     assert.ok((await get("/robots.txt")).includes("Sitemap: " + origin + "/sitemap-index.xml"));
     assert.ok((await get("/sitemap-index.xml")).includes("<loc>" + origin + "/sitemap-0.xml</loc>"));
+  });
+
+  await t.test("a current attributed stage action drives both views without disclosing raw notices", async () => {
+    data.contests[0].official_url = "https://event.example.test/";
+    data.contest_stages[0].application_start_date = "13.12.2026";
+    data.contest_stages[0].final_conference_date = "20.03.2027";
+    data.resources.push(row("notice", {
+      contest_id: { $id:"school" }, name:"Этапы", type:"stage_notice", url:"https://event.example.test/faq",
+      description:JSON.stringify({v:1,baseline:"2027-01-30",date:"2027-02-14",
+        label:"Загрузить проект",details:"Только для участников второго тура."}),
+    }));
+    const home = await get("/");
+    assert.match(home, /Загрузить проект/);
+    assert.match(home, /<time datetime="2027-02-14"/i);
+    assert.doesNotMatch(home, /Только для участников|baseline|2027-01-30/);
+    const detail = await get("/contests/school/");
+    assert.match(detail, /Загрузить проект/);
+    assert.match(detail, /Только для участников второго тура/);
+    assert.match(detail, /datetime="2027-02-14"/);
+    assert.match(detail, /datetime="2027-03-20"/);
+    assert.doesNotMatch(detail, /Подача заявки до|Начало приёма|baseline|2027-01-30/);
+    data.contest_stages[0].application_deadline = "10.02.2027";
+    const updated = await get("/contests/school/");
+    assert.match(updated, /Подача заявки до/);
+    assert.match(updated, /datetime="2027-02-10"/);
+    assert.doesNotMatch(updated, /Только для участников|Загрузить проект/);
+    data = fixture();
   });
 
   await t.test("new and removed rows immediately affect routes and sitemap without a rebuild", async () => {

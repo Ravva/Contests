@@ -1,7 +1,7 @@
 import {useEffect, useState, type CSSProperties} from "react";
 import {ActionButton} from "../components/ActionButton";
 import AppearanceControls from "../components/AppearanceControls";
-import {GlassLayer} from "../components/liquid-glass/glass-layer";
+import {CardGlass} from "../components/CardGlass";
 import {getGlassEngine} from "../components/liquid-glass/engine";
 import {demo} from "../demo";
 import Examples from "./Examples";
@@ -26,27 +26,14 @@ function Icon({name}:{name:keyof typeof paths}) {
 type Settings = {palette: Palette; scheme: Scheme; glass:boolean};
 const defaults:Settings = {palette:"mint",scheme:"dark",glass:true};
 
-function Material({kind, paint, enabled, scheme}:{kind:keyof typeof materials; paint:Paint;enabled:boolean;scheme:Scheme}) {
-  const values = materials[kind];
-  return <GlassLayer
-    key={paint.paper} material="clear" backdrop=".ds-scene" live={false}
-    tint={values.tint[scheme]} blur={values.blur} disabled={!enabled}
-    swell={false} pull={false}
-    optics={{tintColor:paint.paper, saturation:1.28, refraction:1.03, rim:1.05, rimWidth:1,
-      bevel:1, frostMix:1, frostEdge:.75, cursorLight:false, borderColor:"#ffffff",
-      borderAlpha:scheme==="light"?.55:.26, borderWidth:1, shadow:.96, shadowFlush:true,
-      shadowSoftness:1.15, shadowOffset:1.14, reflection:.7, inner:.56, caustic:.6}}
-  />;
-}
-
 const example = demo.contests[0];
-function Preview({scheme, paint, glass}:{scheme:Scheme; paint:Paint;glass:boolean}) {
+function Preview({scheme, palette, paint, glass}:{scheme:Scheme;palette:Palette;paint:Paint;glass:boolean}) {
   const [open,setOpen] = useState(false);
   return <section className="ds-scene" aria-label="Образец стекла">
     <Bridge key={paint.ground} paint={paint} scheme={scheme} />
     <div className="ds-demo">
       <article className="ds-card" data-glass-host="">
-        <Material kind="card" paint={paint} enabled={glass} scheme={scheme}/>
+        {glass && <CardGlass scheme={scheme} palette={palette}/>}
           <div className="ds-meta">
             <span className="ds-tag">{example.sections[0].name}</span>
             <span>{example.sections[0].targetGrades}</span>
@@ -210,7 +197,7 @@ export default function DesignSystem() {
             </dl>
           </div>
         </aside>
-        <Preview scheme={scheme} paint={p} glass={enabled} />
+        <Preview palette={palette} scheme={scheme} paint={p} glass={enabled} />
       </div>
       <Tokens paint={p}/>
       </section>

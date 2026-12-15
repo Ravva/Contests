@@ -20,6 +20,9 @@
   --shadow:0 12px 32px rgb(3 41 33 / .08);
   --rim:color-mix(in srgb,#fff 68%,transparent);
   --frost:color-mix(in srgb,var(--surface) 80%,transparent);
+  --card-face:color-mix(in srgb,var(--surface) 88%,var(--palette-shade));
+  --card-edge:color-mix(in srgb,var(--palette-focus) 24%,transparent);
+  --card-glint:#ffffffcf;
   font-family:"Manrope Variable", Arial, sans-serif;
   color:var(--text); background:var(--bg);
   font-synthesis:none;
@@ -29,6 +32,9 @@
   --glow:color-mix(in srgb,var(--accent) 17%,var(--palette-sky));
   --rim:#ffffff47;
   --frost:color-mix(in srgb,var(--surface) 87%,transparent);
+  --card-face:color-mix(in srgb,var(--bg) 88%,black);
+  --card-edge:color-mix(in srgb,var(--accent) 23%,transparent);
+  --card-glint:#ffffff52;
   --shadow:0 12px 32px rgb(2 17 15 / .2);
 }
 
@@ -294,13 +300,19 @@ h2 { font-size: clamp(1.7rem, 3.15vw, 2.42rem); line-height: 1.17; }
 .live-results, .sources {
   padding:12px; gap:15px; margin-inline:-10px;
 }
-.live-card, .detail-optic {
+/* The tinted GlassLayer reads a solid CSS colour, never a background image.
+   The same rim remains visible in the static/no-WebGL version. */
+.live-card, .detail-optic, .sources .source-sheet, .ds-card {
   isolation:isolate; border-radius:var(--card-radius);
-  background:var(--frost);
-  border:1px solid var(--rim);
-  box-shadow:inset 0 2px 3px #ffffff42, 0 5px 15px #04292114, 0 18px 38px #0317110f;
+  background:color-mix(in srgb,var(--card-face) 92%,transparent);
+  border:1px solid var(--card-edge);
+  box-shadow:inset 0 1px 2px var(--card-glint),inset 0 -2px 3px #0001,var(--shadow);
   -webkit-backdrop-filter:blur(var(--card-blur)) saturate(120%);
   backdrop-filter:blur(var(--card-blur)) saturate(120%);
+}
+:is(.live-card,.detail-optic,.sources .source-sheet,.ds-card)::before {
+  content:""; position:absolute; inset:0; pointer-events:none; border-radius:inherit;
+  box-shadow:inset 1px 1px 1px var(--card-glint),inset -1px -1px 2px var(--card-edge);
 }
 .live-card .subject, .live-card .organizer, .live-card .profile-summary, .live-facts dt,
 .live-bottom, .live-detail .detail-intro .brief, .live-detail .subject {
@@ -449,26 +461,7 @@ body { isolation:isolate; display:flow-root; }
   background-position:center top;
   box-shadow:inset 0 0 0 1px #16554118;
 }
-.sources .source-sheet {
-  position:relative; min-width:0;
-  background:
-    linear-gradient(132deg,#ffffff75 0%,transparent 26%,transparent 69%,#ffffff50 100%),
-    rgb(247 255 251 / .72);
-  border:1px solid #ffffffcf;
-  box-shadow:
-    inset 1px 2px 2px #ffffffcd, inset -1px -2px 5px #0f695a25,
-    0 0 0 1px #15715f26, 0 4px 7px #04483415, 0 15px 26px #0448341e;
-  -webkit-backdrop-filter:blur(15px) saturate(115%);
-  backdrop-filter:blur(15px) saturate(115%);
-}
-.sources .source-sheet::before {
-  content:""; pointer-events:none; position:absolute; inset:3px; border-radius:calc(var(--card-radius) - 3px);
-  border:1px solid transparent;
-  background:linear-gradient(135deg,#fff 0%,#fff0 35%,#fff0 68%,#ffffff96 100%) border-box;
-  -webkit-mask:linear-gradient(black,black) padding-box,linear-gradient(black,black);
-  -webkit-mask-composite:xor;
-  mask-composite:exclude;
-}
+.sources .source-sheet { position:relative; min-width:0; }
 .sources h2 { font-size:clamp(20px,1.52vw,23px); line-height:1.26; }
 .sources h2 a, .sources .source-links a { display:flex; gap:10px; align-items:start; border-radius:6px; }
 .sources h2 svg, .sources .source-links svg { flex:none; }
@@ -500,12 +493,6 @@ body { isolation:isolate; display:flow-root; }
   background-image:linear-gradient(#062c2bb0,#0a2d29a3),url("/sheets.svg");
   background-size:100% 100%,1120px 760px;
 }
-[data-theme=dark] .sources .source-sheet {
-  background:linear-gradient(132deg,#68fac814,transparent 35%),rgb(8 35 33 / .77);
-  border-color:#d6fff64a;
-  box-shadow:inset 1px 2px 3px #ffffff24,inset -2px -2px 4px #010c0c3d,0 6px 21px #01151050;
-}
-[data-theme=dark] .sources .source-sheet::before { opacity:.24; }
 [data-theme=dark] .sources .source-links a { color:var(--palette-focus); }
 @media (max-width:579px) {
   [data-theme=dark] .sources { background-size:100% 100%,675px 458px; }
@@ -517,20 +504,6 @@ body { isolation:isolate; display:flow-root; }
   background-color:#83d9bf;
   background-image:url("/ribbons.svg"),linear-gradient(120deg,#c1f3df 3%,#77d8bc 45%,#60bba1 90%);
   background-size:1120px 836px,100% 100%;
-}
-[data-theme=light] .live-card:not([data-glass-ready]),
-[data-theme=light] .detail-optic:not([data-glass-ready]) {
-  background:linear-gradient(128deg,#ffffff88,transparent 30%,transparent 74%,#ffffff45),rgb(249 255 251 / .69);
-  border-color:#ffffffce;
-  box-shadow:inset 1px 2px 3px #fff, inset -2px -2px 5px #08695121,
-    0 0 0 1px #06644c3d, 0 4px 8px #073a3412, 0 14px 26px #174c4021;
-}
-/* The glass engine clears the host's fallback shadow after its first frame.
-   Keep a thin contact shadow and an upper-left highlight on the outer edge. */
-[data-theme=light] :is(.live-card,.detail-optic)[data-glass-ready]::before {
-  content:""; position:absolute; inset:-1px; border-radius:inherit; pointer-events:none;
-  box-shadow:inset 1px 2px 2px #ffffffce, inset 0 7px 12px -9px #fff,
-    inset -1px -1px 2px #056d5140, 0 0 0 1px #0b6d5336, 0 8px 17px #084d4228;
 }
 [data-theme=light] .masthead-inner {
   background:linear-gradient(125deg,#ffffff83,transparent 31%,transparent 70%,#fff8),rgb(246 255 251 / .58);
@@ -669,17 +642,5 @@ body { isolation:isolate; display:flow-root; }
     background-blend-mode:luminosity,normal;
     background-size:1120px 760px,100% 100%;
   }
-  :root:not([data-palette=mint])[data-theme=light] :is(.live-card,.detail-optic,.sources .source-sheet) {
-    background:linear-gradient(128deg,#ffffff88,transparent 30%,transparent 74%,#ffffff45),
-      color-mix(in srgb,var(--surface) 78%,transparent);
-    box-shadow:inset 1px 2px 3px #fff,0 0 0 1px var(--line),var(--shadow);
-  }
-  :root:not([data-palette=mint])[data-theme=dark] .sources .source-sheet {
-    background:linear-gradient(132deg,color-mix(in srgb,var(--accent) 9%,transparent),transparent 35%),var(--frost);
-    border-color:var(--rim);
-  }
   :root:not([data-palette=mint]) .sources .source-links a:not(:hover) { color:var(--link); }
-  :root:not([data-palette=mint]) :is(.live-card,.detail-optic)[data-glass-ready]::before {
-    box-shadow:inset 1px 2px 2px var(--rim),0 0 0 1px var(--line),var(--shadow);
-  }
 }

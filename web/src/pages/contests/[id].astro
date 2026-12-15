@@ -1,4 +1,5 @@
 ---
+import { publicStages } from "../../server/stage-notices";
 import Page from "../../layouts/Page.astro";
 import DetailGlass from "../../components/CardGlass";
 import {ActionLink} from "../../components/ActionButton";
@@ -58,17 +59,18 @@ const uncertain = card.benefits.includes("unknown");
       <section>
         <h2>Сроки и этапы</h2>
         {realData && <p class="soft">Сроки для отдельных треков и классов могут различаться.</p>}
-        {contest.stages.map(stage => {
+        {publicStages(contest).map(({stage, date, notice}) => {
           const dates = [
-            ["Начало приёма",stage.applicationStartDateIso],
-            ["Подача заявки до",stage.applicationDeadlineIso],
+            ["Начало приёма",notice ? "" : stage.applicationStartDateIso],
+            [notice?.label ?? "Подача заявки до",date],
             ["Подтверждение до",stage.approvalDeadlineIso],
             ["Финал",stage.finalConferenceDateIso],
           ].filter(([,date]) => date);
           return <>
             {!!dates.length && <dl class="timeline">{dates.map(([label,iso]) =>
               <div><dt>{label}</dt><dd><time datetime={iso}>{formatDay(iso)}</time></dd></div>)}</dl>}
-            {!stage.applicationDeadlineIso && <p>Точный срок подачи заявки не указан.</p>}
+            {notice && <p>{notice.details}</p>}
+            {!date && <p>Точный срок подачи заявки не указан.</p>}
             {!realData && <p>{stage.description}</p>}
           </>;
         })}

@@ -57,7 +57,14 @@ for (const mode of ["desktop", "mobile", "fallback"] as const) {
     await page.getByRole("combobox",{name:"Класс"}).click();
     await page.getByRole("option",{name:"8 класс",exact:true}).click();
     await expect(page.getByRole("article")).toHaveCount(1);
+    // Finish dismissing the grade popup before typing. Its delayed focus
+    // return can otherwise steal Playwright's synthetic fill in CSS mode.
+    await expect(page.getByRole("listbox")).toBeHidden();
+    await search.click();
+    await expect(search).toBeFocused();
     await search.fill("пролет");
+    await expect(search).toHaveValue("пролет");
+    await expect(page).toHaveURL(/[?&]q=/);
     await expect(page.getByRole("article")).toHaveCount(1);
     await expect(page).toHaveURL(/grade=8/);
     await page.getByRole("link",{name:"Условия конкурса"}).click();

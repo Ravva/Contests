@@ -1,7 +1,7 @@
 import {useEffect, useState, type RefObject} from "react";
 import {GlassLayer} from "./liquid-glass/glass-layer";
 import {getGlassEngine} from "./liquid-glass/engine";
-import {keys, materials, palettes, type Palette, type Scheme} from "../design-system/tokens";
+import {keys, type Palette, type Scheme} from "../design-system/tokens";
 
 /** Keep server HTML and initial hydration identical. AppearanceHead resolves saved
  * choices before paint; React reads only the resulting, validated state. */
@@ -62,23 +62,11 @@ export function useCardBudget(grid: RefObject<HTMLDivElement | null>, ids:string
   return active;
 }
 
-export function CardGlass({scheme,palette,detail=false}:{scheme:Scheme;palette:Palette;detail?:boolean}) {
-  const p = palettes[palette][scheme];
-  const light = scheme === "light";
-  return <GlassLayer key={palette+scheme} material="clear" swell={false} pull={false} live={false}
-    backdrop={detail?".detail-header":".live-results"}
-    except={detail?".detail-intro":".live-card"} blur={materials.card.blur} tint={light?.63:materials.card.tint.dark}
-    optics={{tintColor:p.paper, saturation:1.28, cursorLight:false, borderColor:"#ffffff", borderWidth:1,
-      shadowFlush:true, frostMix:1,
-      ...(light ? {
-        bendMode:"bezel" as const, bendDepth:.12, refraction:1.45, rimShine:.83, dispersion:.18,
-        rim:1.15, rimWidth:.92, bevel:.9, frostEdge:.43, borderAlpha:.79,
-        outlineColor:palette==="mint"?"#106a58":p.focus, outlineAlpha:.27, outlineWidth:1.1,
-        shadow:1.42, shadowSoftness:1.08, shadowOffset:1.14, reflection:1.03, inner:.8, caustic:.75,
-      } : {
-        refraction:1.03, rim:1.05, rimWidth:1, bevel:1, frostEdge:.75, borderAlpha:.26,
-        shadow:.82, shadowSoftness:1.1, shadowOffset:1.08, reflection:.7, inner:.56, caustic:.6,
-      })}}
+// Same tinted material as the primary GlassButton. It samples the host's
+// CSS colour and border, so the first paint, fallback and lens share tokens.
+export function CardGlass({scheme,palette}:{scheme:Scheme;palette:Palette}) {
+  return <GlassLayer key={palette+scheme} material="tinted" swell={false} pull={false} live={false}
+    optics={{cursorLight:false, shadowFlush:true, shadow:.82, shadowOffset:.85, rim:1.04}}
   />;
 }
 
@@ -86,6 +74,6 @@ export function CardGlass({scheme,palette,detail=false}:{scheme:Scheme;palette:P
 export default function DetailGlass() {
   const view = useAppearance();
   return <div className="detail-optic" aria-hidden="true" data-glass-host="">
-    {view.enabled && <CardGlass scheme={view.scheme} palette={view.palette} detail />}
+    {view.enabled && <CardGlass scheme={view.scheme} palette={view.palette} />}
   </div>;
 }
